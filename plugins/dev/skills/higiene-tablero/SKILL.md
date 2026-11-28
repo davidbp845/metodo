@@ -1,8 +1,8 @@
 ---
 name: higiene-tablero
-description: Repasa el tablero para proponer qué Done archivar, qué Backlog cerrar o mover y qué etiquetas de rama borrar, y avisa de los issues revisados con commits sin subir, sin actuar sin confirmación
+description: Repasa el tablero para proponer qué Done archivar, qué Backlog cerrar o mover, qué etiquetas de rama borrar y qué ADR y reglas podar, y avisa de los issues revisados con commits sin subir, sin actuar sin confirmación
 ---
-Higiene periódica del tablero indicado en la sección `## Método` del `CLAUDE.md` del proyecto. Son cuatro problemas distintos y ninguno se ejecuta sin confirmación del usuario: los dos primeros son decisiones de prioridad, no algo mecánico, el tercero sale del disco y el cuarto quita etiquetas.
+Higiene periódica del tablero indicado en la sección `## Método` del `CLAUDE.md` del proyecto. Son cinco problemas distintos y ninguno se ejecuta sin confirmación del usuario: los dos primeros son decisiones de prioridad, no algo mecánico, el tercero sale del disco, el cuarto quita etiquetas y el quinto cambia decisiones y reglas.
 
 Si `## Método` indica **Repo**, todos los comandos `gh` llevan `-R <repo>`, y `doc/`, el código, la Verificación y los commits son los de la carpeta que indica, no los de la raíz del proyecto. Con **Repos por área**, el repo, la carpeta y la Verificación son los del área del issue, con las reglas de [Repos por área](../../README.md#repos-por-área).
 
@@ -13,13 +13,20 @@ Si `## Método` indica **Repo**, todos los comandos `gh` llevan `-R <repo>`, y `
    - candidato a **Ready** si el alcance está claro y no depende de nada más.
 3. **Commits sin subir**: `<carpeta del plugin>/scripts/sin-subir.sh <carpeta del proyecto>` (la carpeta del plugin está dos niveles por encima de la carpeta base de este skill). Hace `git fetch` en la carpeta del código y en las de Repos relacionados, y da una línea por repo e issue del pie (`owner/repo#NN`) con el número de commits que aún no están en la rama remota. Cruza esas referencias con los issues en **In review** o **Done** del tablero y señala cada uno: su código solo está en local, no llega a otras máquinas ni pasa por el CI. Da aparte los `sin-pie` (commits sin issue) y las `sin-remota` (rama sin upstream), con su recuento por repo.
 4. **Etiquetas de rama sin rama**: para cada etiqueta `rama:<nombre>` del repo (`gh label list --search rama: --json name`), mira si la rama sigue viva y sin integrar (`git -C <carpeta del código> branch -a --no-merged <rama principal>`). Si ya está integrada en la rama principal o no existe, propón borrar la etiqueta (ver [Ramas largas](../../README.md#ramas-largas)) y di cuántos issues abiertos la llevan todavía: esos pasan a ser de main.
-5. Presenta las cuatro listas y espera la decisión del usuario antes de tocar nada.
-6. Tras confirmación explícita, ejecuta lo acordado issue por issue:
+5. **Decisiones y reglas a podar**: cada ADR y cada regla restringe lo que viene después, y solo se añaden. Si el proyecto tiene `doc/A2-ADR/`, lee cada ADR no `Superada` ni `Rechazada`:
+   - con dos o más superaciones parciales (su `## Estado` o su texto nombran más de una ADR que cambia parte de ella), propón una ADR consolidadora con `/dev:crear-decision` que repita lo vigente de la cadena;
+   - aceptada pero que ya no describe el código (un fichero, módulo, comando o formato que cita no existe o hace otra cosa; compruébalo con `ls` o `grep` en la carpeta del código), propón revisarla: sustituirla o corregir el código.
+
+   Repasa también las reglas del documento de **Metodología** del proyecto, si lo tiene, y, en el repo del método común, las de `plugins/dev/metodologia.md` y `estilo/`: para cada una busca el fallo que evita, en su propio texto o en el `git log -L` de su línea. La que no tiene ninguno nombrable es candidata a quitarse. Da la lista con el fichero, la regla en una línea y por qué no se encontró motivo; no la edites.
+6. Presenta las cinco listas y espera la decisión del usuario antes de tocar nada.
+7. Tras confirmación explícita, ejecuta lo acordado issue por issue:
    - Archivar: `gh project item-archive <número> --owner <owner> --id <item-id>`.
    - Wontfix: skill `dev:cerrar-issue-wontfix` (Skill tool) para cada uno.
    - A Ready: `gh project item-edit` en el campo Status.
    - Subir: `git push` (sin forzar) del repo que el usuario haya confirmado; sube todos sus commits pendientes, no solo los de un issue.
    - Etiqueta de rama: `gh label delete <etiqueta> --yes`.
-7. Resume: cuántos archivados, cuántos cerrados como wontfix, cuántos movidos a Ready, qué repos se subieron, qué etiquetas de rama se borraron y cuántos se quedaron igual.
+   - ADR consolidadora: skill `dev:crear-decision` (Skill tool) por cadena.
+   - Regla a quitar: edición del documento y commit local (`docs(...): ...`), sin push. En el repo del método común, un issue con `dev:crear-issue` en su lugar: el cambio vale para todos los proyectos.
+8. Resume: cuántos archivados, cuántos cerrados como wontfix, cuántos movidos a Ready, qué repos se subieron, qué etiquetas de rama se borraron, qué ADR y reglas se podaron y cuántos se quedaron igual.
 
-Si no hay issues en Done ni en Backlog, ni commits sin subir, ni etiquetas de rama sin rama, dilo y termina.
+Si no hay issues en Done ni en Backlog, ni commits sin subir, ni etiquetas de rama sin rama, ni ADR o reglas que podar, dilo y termina.

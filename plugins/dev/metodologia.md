@@ -40,7 +40,8 @@ Lo propio del método es el mapeo explícito de cada tipo de documento a una col
 ### A1. Visión y alcance
 
 - **Documento**: documento de visión, vivo, en `doc/A1-Vision/`: un fichero por elemento del índice con un `README.md` que los enlaza, o un único `README.md` si el proyecto es pequeño.
-- **Índice**: problema que resuelve · usuarios o entradas y salidas · modelo de datos · casos de uso · fuera de alcance · métricas de éxito · riesgos · ampliaciones futuras (ideas sin contexto suficiente aún para una ADR). El proyecto añade los suyos (panel, integraciones, catálogo de tools...).
+- **Índice**: problema que resuelve · usuarios o entradas y salidas · modelo de datos · arquitectura actual · casos de uso · fuera de alcance · métricas de éxito · riesgos · ampliaciones futuras (ideas sin contexto suficiente aún para una ADR). El proyecto añade los suyos (panel, integraciones, catálogo de tools...).
+- **Arquitectura actual**: cómo funciona el proyecto hoy (capas, puertos, almacenamiento, formatos que leen otros, criterios de diseño vigentes), en presente y sin historia. Es lo que se lee para saber cómo funciona algo, no las ADR: cada ADR nueva y cada decisión que no llega a ADR lo actualizan, y las ADR quedan como el porqué de cada punto.
 - **Resultado**: documentos de referencia que no se "cierran": se actualizan cuando cambia la visión y alimentan el Backlog.
 - **Columna**: no aplica directamente; cuando algo madura en trabajo accionable, nace un issue en **Backlog**.
 - **Skills**: `/dev:nueva-vision` actualiza el documento y, si lo que cambia ya es accionable, abre los issues con trazabilidad al fichero de A1.
@@ -48,9 +49,11 @@ Lo propio del método es el mapeo explícito de cada tipo de documento a una col
 ### A2. Decisiones de arquitectura (ADR)
 
 - **Documento**: `doc/A2-ADR/NNNN-titulo-corto.md`, una decisión por fichero, con un índice en `doc/A2-ADR/README.md`.
+- **Cuándo**: solo si la decisión es cara de deshacer, cruza capas o cambia un puerto, una entidad o un formato que leen otros (un fichero, una API, un esquema). Una funcionalidad, un criterio de producto o una regla de un solo sitio no es ADR: va en su issue y, si describe cómo funciona el proyecto, en la arquitectura actual de A1. Cada ADR se lee después como una norma, y las que no hacían falta suman restricciones que vuelven rígido el sistema.
+- **Superación**: una ADR está vigente entera o superada entera. Si una decisión nueva cambia un punto de otra, la nueva repite lo que sigue vigente de la antigua, y la antigua pasa a `Superada por NNNN`. Sin superaciones parciales: obligan a juntar varios ficheros para saber qué rige. Un proyecto que ya tiene cadenas de ADR parcialmente superadas las sustituye por una ADR consolidadora, que repite lo vigente de todas y las deja `Superada`.
 - **Índice** (secciones dentro de cada ADR): Contexto (qué fuerza la decisión) · Decisión · Alternativas consideradas y por qué se descartaron · Consecuencias (qué se vuelve más fácil o más difícil) · Estado.
 - **Formato que se lee desde fuera**: la primera línea es `# NNNN — Decisión` y `## Estado` empieza por `Propuesta`, `Aceptada`, `Superada` o `Rechazada`, con texto libre detrás. Los issues relacionados van en esa sección (`#NN`, `owner/repo#NN` o enlace). La primera palabra del Estado y la fila del índice dicen lo mismo.
-- **Resultado**: fichero versionado, citado desde el código o desde el issue de implementación.
+- **Resultado**: fichero versionado, citado desde el código o desde el issue de implementación, y la arquitectura actual de A1 al día. Una ADR aceptada no se reescribe: si cambia, la sustituye otra.
 - **Columna**: nace de un issue existente (se redacta en **Ready**, antes de implementarlo) o al revés, decisión primero: entonces genera su propio issue de implementación, directamente en **Ready**. Una decisión no está completa solo con el fichero: tiene que quedar accionable en el tablero.
 - **Skills**: `Plan` (subagente arquitecto) para bosquejar alternativas · `/dev:crear-decision` para redactarla y crear su issue · `/code-review` sobre lo implementado, para contrastarlo con lo decidido. `/dev:cerrar-issue` pregunta si una ADR en `Propuesta` pasa a `Aceptada` cuando se cierra su último issue.
 
@@ -167,7 +170,15 @@ Son dos problemas distintos, con soluciones distintas:
 - **Done que se acumula**: no compite por atención con nada, solo ocupa la vista. Se archiva (la función "Archive item" de GitHub Projects) lo que lleva tiempo cerrado: no se borra ni se reabre, sigue buscable por etiqueta y texto, y deja de contar en los gráficos de Insights.
 - **Backlog que se acumula**: archivar no decide nada. Toca repasarlo entero, cerrar como `wontfix` lo que ya no aplica (`/dev:cerrar-issue-wontfix`) y mover a Ready lo que se va a coger pronto.
 
-`/dev:higiene-tablero` cubre los dos y avisa de los issues revisados con commits sin subir. Propone y solo actúa tras confirmación. Periodicidad sugerida: trimestral, o antes de un sprint largo o de un alta de nivel B.
+`/dev:higiene-tablero` cubre los dos, avisa de los issues revisados con commits sin subir y propone qué decisiones y reglas podar (siguiente apartado). Propone y solo actúa tras confirmación. Periodicidad sugerida: trimestral, o antes de un sprint largo o de un alta de nivel B.
+
+### Poda de decisiones y reglas
+
+Las ADR y las reglas solo se añaden, y cada una restringe lo que viene después. `/dev:higiene-tablero` propone, sin actuar sin confirmación:
+
+- una ADR consolidadora para cada ADR con dos o más superaciones parciales;
+- revisar las ADR aceptadas que ya no describen el código (un fichero, módulo o formato que citan ya no existe o hace otra cosa);
+- quitar las reglas del documento de metodología del proyecto (y, en el repo del método común, de `metodologia.md` y `estilo/`) para las que no se puede nombrar el fallo que evitan, ni en su texto ni en el `git log` de la línea.
 
 ### Retrospectiva
 

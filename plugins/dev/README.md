@@ -16,9 +16,9 @@ Se instala con `/plugin install dev --marketplace davidbp845/metodo`.
 | `/dev:resolver-retoques` | Resuelve uno a uno los retoques pendientes de una zona |
 | `/dev:cerrar-issue` | Cierra un issue verificado y lo pasa a In review |
 | `/dev:cerrar-issue-wontfix` | Cierra un issue descartado y lo pasa a Done |
-| `/dev:crear-decision` | Registra una ADR y, si implica código, su issue de implementación |
+| `/dev:crear-decision` | Registra una ADR si la decisión pasa el umbral y, si implica código, su issue de implementación |
 | `/dev:nueva-vision` | Actualiza el documento de visión y, si ya es accionable, abre issues |
-| `/dev:higiene-tablero` | Propone qué Done archivar, qué Backlog cerrar o mover y qué etiquetas de rama borrar, y avisa de los issues en In review o Done con commits sin subir |
+| `/dev:higiene-tablero` | Propone qué Done archivar, qué Backlog cerrar o mover, qué etiquetas de rama borrar y qué ADR y reglas podar, y avisa de los issues en In review o Done con commits sin subir |
 | `/dev:retro` | Retrospectiva del periodo con 3 mejoras accionables |
 | `/dev:retro-metodo` | Retrospectiva agregada de todos los proyectos con `## Método`, desde el repo del método; un hook de usuario la recuerda cada 14 días |
 | `/dev:revisar-docs` | Comprueba que la documentación sigue al día tras un cambio |

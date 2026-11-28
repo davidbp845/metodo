@@ -12,7 +12,7 @@ Repo del método común: lo que se repite entre proyectos (skills, plantillas, g
 - Verificaciones extra:
   - Un cambio en un skill vale para todos los proyectos que lo usan: comprobar que no rompe a ninguno de los que tienen `## Método` (los campos que lee el skill siguen existiendo o tienen valor por defecto).
   - Un campo nuevo de `## Método` se documenta en la tabla de campos de `plugins/dev/README.md` en el mismo commit.
-  - Si el cambio toca `plugins/dev/skills/` o `plugins/dev/evals/`, pasar además `plugins/dev/evals/ejecutar.sh` (cuesta alrededor de 3 USD; mientras se ajusta un caso, `--case <skill> --runs 1`).
+  - Si el cambio toca `plugins/dev/skills/` o `plugins/dev/evals/`, pasar además `plugins/dev/evals/ejecutar.sh` (la suite completa gasta bastante cuota de la suscripción; mientras se ajusta un caso, `--case <skill> --runs 1`).
 - Mapa de documentación:
   | Si cambia... | ...debe estar al día en |
   |---|---|

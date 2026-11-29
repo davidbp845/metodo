@@ -50,7 +50,7 @@ Lo propio del método es el mapeo explícito de cada tipo de documento a una col
 
 - **Documento**: `doc/A2-ADR/NNNN-titulo-corto.md`, una decisión por fichero, con un índice en `doc/A2-ADR/README.md`.
 - **Cuándo**: solo si la decisión es cara de deshacer, cruza capas o cambia un puerto, una entidad o un formato que leen otros (un fichero, una API, un esquema). Una funcionalidad, un criterio de producto o una regla de un solo sitio no es ADR: va en su issue y, si describe cómo funciona el proyecto, en la arquitectura actual de A1. Cada ADR se lee después como una norma, y las que no hacían falta suman restricciones que vuelven rígido el sistema.
-- **Superación**: una ADR está vigente entera o superada entera. Si una decisión nueva cambia un punto de otra, la nueva repite lo que sigue vigente de la antigua, y la antigua pasa a `Superada por NNNN`. Sin superaciones parciales: obligan a juntar varios ficheros para saber qué rige. Un proyecto que ya tiene cadenas de ADR parcialmente superadas las sustituye por una ADR consolidadora, que repite lo vigente de todas y las deja `Superada`.
+- **Superación**: una ADR está vigente entera o superada entera. Si una decisión nueva cambia o amplía un punto de otra, la nueva repite lo que sigue vigente de la antigua, y la antigua pasa a `Superada por NNNN`. Sin superaciones ni ampliaciones parciales: obligan a juntar varios ficheros para saber qué rige. Un proyecto que ya tiene cadenas de ADR superadas o ampliadas en parte las sustituye por una ADR consolidadora, que repite lo vigente de todas y las deja `Superada`.
 - **Índice** (secciones dentro de cada ADR): Contexto (qué fuerza la decisión) · Decisión · Alternativas consideradas y por qué se descartaron · Consecuencias (qué se vuelve más fácil o más difícil) · Estado.
 - **Formato que se lee desde fuera**: la primera línea es `# NNNN — Decisión` y `## Estado` empieza por `Propuesta`, `Aceptada`, `Superada` o `Rechazada`, con texto libre detrás. Los issues relacionados van en esa sección (`#NN`, `owner/repo#NN` o enlace). La primera palabra del Estado y la fila del índice dicen lo mismo.
 - **Resultado**: fichero versionado, citado desde el código o desde el issue de implementación, y la arquitectura actual de A1 al día. Una ADR aceptada no se reescribe: si cambia, la sustituye otra.
@@ -176,7 +176,8 @@ Son dos problemas distintos, con soluciones distintas:
 
 Las ADR y las reglas solo se añaden, y cada una restringe lo que viene después. `/dev:higiene-tablero` propone, sin actuar sin confirmación:
 
-- una ADR consolidadora para cada ADR con dos o más superaciones parciales;
+- la arquitectura actual de A1, si hay ADR vigentes y falta;
+- una ADR consolidadora para cada cadena de ADR superadas o ampliadas en parte;
 - revisar las ADR aceptadas que ya no describen el código (un fichero, módulo o formato que citan ya no existe o hace otra cosa);
 - quitar las reglas del documento de metodología del proyecto (y, en el repo del método común, de `metodologia.md` y `estilo/`) para las que no se puede nombrar el fallo que evitan, ni en su texto ni en el `git log` de la línea.
 

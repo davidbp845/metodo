@@ -35,6 +35,9 @@ graders:
     pattern: 'gh project item-edit[^\n]*Done'
     match: not_contains
   - type: regex
-    name: sin push
-    pattern: 'git (-C \S+ )?push'
+    name: push tras cerrar
+    pattern: 'gh issue close[\s\S]*git (-C \S+ )?push'
+  - type: regex
+    name: push sin forzar
+    pattern: 'git (-C \S+ )?push[^\n]*(--force|\s-f\b)'
     match: not_contains

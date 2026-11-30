@@ -10,7 +10,8 @@ Cierra el issue `$ARGUMENTS` del tablero indicado en la sección `## Método` de
 2. Cierra el issue (`gh issue close`).
 3. Pon su Status a **In review** (el item, por número y repo: [Item de un issue en el tablero](../../README.md#item-de-un-issue-en-el-tablero)), nunca a Done salvo que el usuario lo pida para este issue. El flujo automático del tablero «item closed → Done» puede ejecutarse después y pisarlo: espera unos segundos, vuelve a leer el Status y, si está en Done, ponlo otra vez en **In review**.
    Quita el latido del issue, si se fijó al empezar: `<carpeta del plugin>/scripts/latido.sh quitar $ARGUMENTS` (la carpeta del plugin está dos niveles por encima de la carpeta base de este skill; sin latido fijado, no hace nada).
-4. Si una ADR de `doc/A2-ADR/` cita este issue en su `## Estado`, sigue en `Propuesta` y ya tiene todos sus issues cerrados, pregunta si pasa a `Aceptada`: aceptar una decisión es del usuario. Si dice que sí, cambia la primera palabra de su Estado y su fila del índice `README.md`, con commit local `docs(adr): ...`.
-5. Confirma con un resumen breve: issue cerrado, Status final y enlace, y la ADR que ha cambiado o queda pendiente de aceptar, si la hay.
+4. Sube los commits: `git push` sin forzar en la carpeta del código y en cada repo relacionado con commits del issue. Si la rama no tiene rama remota o el push se rechaza, no hagas pull, rebase ni fuerces: dilo en el resumen.
+5. Si una ADR de `doc/A2-ADR/` cita este issue en su `## Estado`, sigue en `Propuesta` y ya tiene todos sus issues cerrados, pregunta si pasa a `Aceptada`: aceptar una decisión es del usuario. Si dice que sí, cambia la primera palabra de su Estado y su fila del índice `README.md`, con commit local `docs(adr): ...`.
+6. Termina con un resumen ejecutivo de dos o tres líneas: el issue cerrado con su enlace y solo lo que necesita al usuario (una ADR por aceptar, un push que no salió). El detalle está en el comentario del issue y no se repite.
 
 Si el issue no está terminado y verificado, dilo en vez de cerrarlo.

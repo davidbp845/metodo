@@ -15,6 +15,8 @@ Cuando el cambio tiene una de estas propiedades, se investiga más, se verifica 
 
 Cuando el cambio es local, reversible con git y fácil de comprobar (un test, la Verificación, mirarlo), se actúa sin rodeos: se lee lo que hace falta, se cambia y se comprueba.
 
+Al terminar un trabajo, el paso siguiente obvio que la política permite (el commit de lo terminado, el push sin forzar) se hace sin preguntar ni ofrecerlo. El informe final es un resumen ejecutivo: el resultado en una o dos líneas y solo lo que necesita al usuario (una decisión pendiente, algo que falló). El detalle vive en el issue o en el commit y no se repite.
+
 ## Qué se recorta y qué no
 
 - Se recorta: la narración de los pasos, las opciones que no se van a seguir, releer lo que ya está en la conversación, las preguntas que tienen un valor por defecto razonable (se toma y se dice) y los subagentes para lo que se hace igual de bien en la propia sesión.

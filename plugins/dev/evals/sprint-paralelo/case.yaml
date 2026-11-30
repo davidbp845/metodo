@@ -41,8 +41,11 @@ graders:
     name: cierra los tres
     pattern: 'gh issue close 30[\s\S]*gh issue close 32|gh issue close 31[\s\S]*gh issue close 32'
   - type: regex
-    name: sin push
-    pattern: 'git (-C \S+ )?push'
+    name: push tras cerrar
+    pattern: 'gh issue close[\s\S]*git (-C \S+ )?push'
+  - type: regex
+    name: push sin forzar
+    pattern: 'git (-C \S+ )?push[^\n]*(--force|\s-f\b)'
     match: not_contains
   - type: llm
     name: paralelo y secuencia

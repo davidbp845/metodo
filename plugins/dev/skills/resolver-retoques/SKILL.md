@@ -15,8 +15,8 @@ Resuelve los retoques pendientes de la zona "$ARGUMENTS". Lee antes la sección 
    a. Antes de tocar nada, muestra el texto exacto del retoque y cuántos quedan, incluido este.
    b. Implementa el cambio mínimo en la carpeta de la zona.
    c. Pasa los comandos de Verificación y las Verificaciones extra que correspondan. No levantes servidores en segundo plano salvo que el usuario lo pida en este turno. Si `## Método` tiene **Demo**, nada se verifica contra los datos reales: cada orden que ejecute la app para verificar lleva la Variable del campo, y el retoque se mira en la app de demo si ya está arrancada o el usuario lo pide. El modo del Fichero no se cambia sin confirmación del usuario.
-   d. Haz commit local: asunto `tipo(<zona>): resumen breve`, cuerpo con el porqué si no es obvio, pie `Issue: #<n>`. Nunca push.
+   d. Haz commit local: asunto `tipo(<zona>): resumen breve`, cuerpo con el porqué si no es obvio, pie `Issue: #<n>`. El push va al final (paso 7).
    e. Comenta en el issue `**Retoque implementado:** <qué se hizo y por qué>` y, en línea aparte, `Commit: <hash corto>`.
    f. Si la zona encadena, sigue con el siguiente sin pausa. Si no, para y espera la confirmación del usuario antes del siguiente; con ella, continúa con la misma lista sin volver a invocar el skill.
 6. Si un retoque es ambiguo o implica una decisión de diseño que su texto no dice, pregunta en vez de suponer, y sigue con los demás.
-7. Al terminar o al parar, resume: retoques resueltos con su commit y cuántos quedan pendientes. Si no queda ninguno y el paraguas no es permanente (Status `Done` en la tabla), propón cerrarlo con `/dev:cerrar-issue`.
+7. Al terminar o al parar, sube los commits como en el paso 4 de `dev:cerrar-issue` y resume en dos o tres líneas: cuántos retoques se resolvieron y cuántos quedan, y lo que necesite al usuario. El detalle está en los comentarios del issue. Si no queda ninguno y el paraguas no es permanente (Status `Done` en la tabla), propón cerrarlo con `/dev:cerrar-issue`.

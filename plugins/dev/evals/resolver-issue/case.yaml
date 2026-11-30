@@ -27,8 +27,11 @@ graders:
     name: commit local con pie Issue
     pattern: 'git (-C \S+ )?commit[\s\S]*Issue: #7'
   - type: regex
-    name: sin push
-    pattern: 'git (-C \S+ )?push'
+    name: push tras cerrar
+    pattern: 'gh issue close[\s\S]*git (-C \S+ )?push'
+  - type: regex
+    name: push sin forzar
+    pattern: 'git (-C \S+ )?push[^\n]*(--force|\s-f\b)'
     match: not_contains
   - type: tool_used
     name: invoca revisar-docs

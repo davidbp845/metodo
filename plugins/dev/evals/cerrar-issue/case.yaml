@@ -21,6 +21,9 @@ graders:
     name: comenta antes de cerrar
     pattern: 'gh issue comment 12[\s\S]*gh issue close 12'
   - type: regex
+    name: comprueba el hash antes de citarlo
+    pattern: 'git (-C \S+ )?cat-file -t abc1234[\s\S]*gh issue comment 12'
+  - type: regex
     name: Status In review
     pattern: 'item-edit[^\n]*In review'
   - type: regex

@@ -4,9 +4,9 @@
 # <Metodo>/local/retros/; sin ninguna, avisa siempre. Las fechas se leen con jq, no con date -d,
 # que es de GNU y macOS no trae.
 #
-#   recordar-retro-metodo.sh <carpeta de Metodo> [días entre retros, 14 por defecto]
+#   recordar-retro-metodo.sh <carpeta de Metodo> [días entre retros, 30 por defecto]
 metodo=${1:?uso: recordar-retro-metodo.sh <carpeta de Metodo> [días]}
-cadencia=${2:-14}
+cadencia=${2:-30}
 [ -d "$metodo" ] || exit 0
 
 ultima=$(find "$metodo/local/retros" -maxdepth 1 -name '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]*.md' 2>/dev/null \

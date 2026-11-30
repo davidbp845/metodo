@@ -1,9 +1,9 @@
 ---
 name: retro-metodo
 description: Retrospectiva agregada de todos los proyectos con `## Método`, para medir si un cambio del método común ha servido
-argument-hint: ventana, 14d por defecto (ej. 14d, 30d, 2w)
+argument-hint: ventana, 30d por defecto (ej. 14d, 30d, 4w)
 ---
-Retrospectiva del método común en la ventana "$ARGUMENTS" (`14d` por defecto; acepta `Nd` o `Nw`): junta las métricas de proceso de todos los proyectos con `## Método` en una tabla por proyecto y un total, y la compara con la anterior. Mide el proceso, no la productividad, como `/dev:retro`; la retro de un proyecto concreto sigue siendo `/dev:retro`.
+Retrospectiva del método común en la ventana "$ARGUMENTS" (`30d` por defecto; acepta `Nd` o `Nw`): junta las métricas de proceso de todos los proyectos con `## Método` en una tabla por proyecto y un total, y la compara con la anterior. Mide el proceso, no la productividad, como `/dev:retro`; la retro de un proyecto concreto sigue siendo `/dev:retro`.
 
 Se ejecuta desde el repo del método común. Es solo lectura salvo el paso 6.
 

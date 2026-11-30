@@ -1,9 +1,9 @@
 ---
 name: retro
-description: Retrospectiva del periodo (por defecto 7 días) a partir de commits e issues, con hasta 3 mejoras de proceso que solo entran si el patrón se repite
-argument-hint: ventana, 7d por defecto (ej. 14d, 30d, 2w)
+description: Retrospectiva del periodo (por defecto 14 días) a partir de commits e issues, con hasta 3 mejoras de proceso que solo entran si el patrón se repite
+argument-hint: ventana, 14d por defecto (ej. 7d, 30d, 2w)
 ---
-Retrospectiva del trabajo en la ventana "$ARGUMENTS" (`7d` por defecto; acepta `Nd` o `Nw`). Un único desarrollador + Claude, commits `tipo(ámbito): resumen` con pie `Issue: #NN`, tablero en GitHub Projects. Mide lo que ayuda a decidir qué cambiar en el proceso, no productividad: nada de rankings, horas pico ni líneas por hora.
+Retrospectiva del trabajo en la ventana "$ARGUMENTS" (`14d` por defecto; acepta `Nd` o `Nw`). Un único desarrollador + Claude, commits `tipo(ámbito): resumen` con pie `Issue: #NN`, tablero en GitHub Projects. Mide lo que ayuda a decidir qué cambiar en el proceso, no productividad: nada de rankings, horas pico ni líneas por hora.
 
 Si `## Método` indica **Repo**, todos los comandos `gh` llevan `-R <repo>`, y `doc/`, el código, la Verificación y los commits son los de la carpeta que indica, no los de la raíz del proyecto. Con **Repos por área**, el repo, la carpeta y la Verificación son los del área del issue, con las reglas de [Repos por área](../../README.md#repos-por-área).
 

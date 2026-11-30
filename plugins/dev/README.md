@@ -20,7 +20,7 @@ Se instala con `/plugin install dev --marketplace davidbp845/metodo`.
 | `/dev:nueva-vision` | Actualiza el documento de visión y, si ya es accionable, abre issues |
 | `/dev:higiene-tablero` | Propone qué Done archivar, qué Backlog cerrar o mover, qué etiquetas de rama borrar y qué ADR y reglas podar, y avisa de los issues en In review o Done con commits sin subir |
 | `/dev:retro` | Retrospectiva del periodo con hasta 3 mejoras de proceso, solo de patrones que se repiten |
-| `/dev:retro-metodo` | Retrospectiva agregada de todos los proyectos con `## Método`, desde el repo del método; un hook de usuario la recuerda cada 14 días |
+| `/dev:retro-metodo` | Retrospectiva agregada de todos los proyectos con `## Método`, desde el repo del método; un hook de usuario la recuerda cada 30 días |
 | `/dev:revisar-docs` | Comprueba que la documentación sigue al día tras un cambio |
 | `/dev:publicar-version` | Revisa el diff desde la última etiqueta y abre un issue por hallazgo, propone patch o minor, sube el número, etiqueta y publica la release de GitHub, con confirmación antes de etiquetar |
 | `/dev:streamlit` | Carga la guía de apps Streamlit del Método o, con `revisar`, contrasta una app con ella y abre un issue con las reglas que no cumple |

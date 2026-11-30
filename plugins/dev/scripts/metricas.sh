@@ -117,9 +117,9 @@ fi
 reabiertos=""
 reaperturas=null
 if [ -n "$repo" ]; then
-	reabiertos=$(gh api --paginate "repos/$repo/issues/events?per_page=100" \
+	eventos=$(gh api --paginate "repos/$repo/issues/events?per_page=100" \
 		--jq '.[] | select(.event == "closed" or .event == "reopened") | {n: .issue.number, e: .event, t: .created_at}' \
-		2>/dev/null | jq -s -r --arg inicio "${inicio}T00:00:00Z" 'group_by(.n)[] | sort_by(.t) | . as $ev
+		2>/dev/null) && reabiertos=$(printf '%s' "$eventos" | jq -s -r --arg inicio "${inicio}T00:00:00Z" 'group_by(.n)[] | sort_by(.t) | . as $ev
 			| range(length) as $i | $ev[$i] | select(.e == "reopened" and .t >= $inicio)
 			| select($i == 0 or $ev[$i - 1].e != "closed" or ((.t | fromdate) - ($ev[$i - 1].t | fromdate)) >= 120)
 			| .n') && reaperturas=$(printf '%s' "$reabiertos" | grep -c .)

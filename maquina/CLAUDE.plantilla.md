@@ -66,7 +66,10 @@ fires — this section documents intent, not enforcement.
 - Change how Claude works: `CLAUDE.md` files, and skills, commands and agents under
   `.claude/` or in `Metodo`.
 - Implement features, refactor code, or fix bugs across any number of files.
-- Run the test suite and any linters/formatters/type checkers.
+- Run the test suite and any linters/formatters/type checkers. Call a virtualenv's tools
+  by their path (`venv/bin/pytest`, `venv/bin/python -m ...`), never through
+  `source venv/bin/activate && ...`: `source` always triggers a permission prompt, whatever
+  the `allow` rules say, while the direct paths are covered by them.
 - Run build commands.
 - Install/update dependencies already declared in the project (`npm install`, `npm ci`,
   `pip install -r requirements.txt`) when they only modify local lockfiles/manifests
@@ -110,6 +113,11 @@ fires — this section documents intent, not enforcement.
 
 ## Still requires explicit confirmation
 - Merging pull requests.
+- Deleting several files chosen by my own judgment ("the ones that are no longer needed"),
+  even scratch files under an ignored `tmp/`: propose them grouped by reason (done and
+  committed, still tied to an open issue, unclear) and delete only the groups or files the
+  user approves. Deleting a file the task itself names or that I created in this session
+  needs no confirmation.
 - Deleting a GitHub issue.
 - Deleting or renaming remote branches, closing or reopening pull requests, reopening
   issues, changing labels/milestones in bulk.

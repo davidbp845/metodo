@@ -13,7 +13,7 @@ Es solo lectura salvo el paso 6. Lee antes la sección `## Método` del `CLAUDE.
 2. **Datos**, antes de interpretar nada:
    - Commits del repo y de los repos relacionados: `git -C <repo> log --since ... --format='%h%x09%ad%x09%s' --date=short`, y `--name-only` para los ficheros. Rutas absolutas, nunca `cd` + lectura recursiva.
    - Issues cerrados en la ventana (`gh issue list --state closed --search "closed:>=<inicio>" --json number,title,labels,closedAt,stateReason`) y abiertos (`created:>=<inicio>`).
-   - Reaperturas: `gh api repos/<owner>/<repo>/issues/events --paginate --jq '.[] | select(.event=="reopened") | {n: .issue.number, t: .issue.title, at: .created_at}'`, filtradas por la ventana.
+   - Reaperturas: `gh api repos/<owner>/<repo>/issues/events --paginate --jq '.[] | select(.event=="closed" or .event=="reopened") | {n: .issue.number, e: .event, at: .created_at}'`, y de ahí las `reopened` de la ventana. Una reapertura a menos de 2 minutos del cierre anterior del mismo issue no cuenta: es GitHub, que reabre el issue al sacar de Done el item que su automatización movió al cerrar (como `scripts/metricas.sh`).
    - Items del tablero por Status (`gh project item-list <número> --owner <owner> --format json --limit 500`).
    - Si `## Método` tiene tabla de Retoques: los comentarios `**Retoque:**` añadidos en la ventana a sus issues paraguas.
    - La retro anterior más reciente en la carpeta de las retros, si existe.

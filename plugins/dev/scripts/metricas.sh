@@ -111,12 +111,18 @@ if [ -n "$repo" ]; then
 	[ -n "$issues" ] || issues=null
 fi
 
+# Una reapertura a menos de 2 minutos del cierre anterior del mismo issue no cuenta: es GitHub,
+# que reabre el issue cuando cerrar-issue saca de Done el item que su automatización acaba de
+# mover ahí, no un fallo de verificación.
 reabiertos=""
 reaperturas=null
 if [ -n "$repo" ]; then
 	reabiertos=$(gh api --paginate "repos/$repo/issues/events?per_page=100" \
-		--jq ".[] | select(.event == \"reopened\" and .created_at >= \"${inicio}T00:00:00Z\") | .issue.number" \
-		2>/dev/null) && reaperturas=$(printf '%s' "$reabiertos" | grep -c .)
+		--jq '.[] | select(.event == "closed" or .event == "reopened") | {n: .issue.number, e: .event, t: .created_at}' \
+		2>/dev/null | jq -s -r --arg inicio "${inicio}T00:00:00Z" 'group_by(.n)[] | sort_by(.t) | . as $ev
+			| range(length) as $i | $ev[$i] | select(.e == "reopened" and .t >= $inicio)
+			| select($i == 0 or $ev[$i - 1].e != "closed" or ((.t | fromdate) - ($ev[$i - 1].t | fromdate)) >= 120)
+			| .n') && reaperturas=$(printf '%s' "$reabiertos" | grep -c .)
 fi
 
 # --- Repo compartido: tableros de los issues, para quedarse con los del propio ---

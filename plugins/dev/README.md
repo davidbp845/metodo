@@ -118,6 +118,8 @@ Los skills la leen al empezar. Si falta un dato obligatorio, el skill lo dice y 
 - Documentación: `doc/nombre/`
 - Etiquetas de área: `frontend`, `datos`, `infraestructura`, `marketing`
 - Etiquetas de tipo: solo bug
+- Review por área:
+  - `medium`: `datos`, `infraestructura`
 - Repos relacionados: `../otro-repo`
 - Límite de In review: 10
 - Verificaciones extra:
@@ -159,6 +161,7 @@ Los skills la leen al empezar. Si falta un dato obligatorio, el skill lo dice y 
 | Etiquetas de área | No | Sin ella, se usan las etiquetas que existan en el repo |
 | Repos relacionados | No | Otros repos cuyos commits cuentan en `/dev:retro` y `/dev:revisar-docs` |
 | Etiquetas de tipo | No | `solo bug`: el issue lleva de tipo solo `bug`, cuando lo es. Sin él, siempre una de tipo (`bug`, `enhancement` o `documentation`) |
+| Review por área | No | Nivel del skill `code-review` con que `/dev:resolver-issue` y `/dev:sprint` revisan los commits de un issue, por etiqueta de área: una línea por nivel (`low` a `max`) con sus áreas. Un issue con varias áreas toma el nivel más alto. Sin el campo, o para un área que no aparece, `low`. Un nivel más alto encuentra más antes de la revisión de versión, pero tarda y gasta más en cada issue |
 | Límite de In review | No | Tamaño de la cola de revisión a partir del cual el sprint para (10 por defecto) |
 | Verificaciones extra | No | Reglas de verificación por zona del código, propias del proyecto |
 | Retoques | No | Zonas con issue paraguas de retoques para `/dev:crear-retoque` y `/dev:resolver-retoques`: título del paraguas, carpeta del código y si se resuelven seguidos (`sí`) o con pausa entre uno y otro (`no`). Una quinta columna opcional, **Status**, da el Status en que vive el paraguas (In progress si no la hay); con `Done` el paraguas es permanente: sigue abierto pero fuera de la vista del tablero, y no se cierra al quedarse sin pendientes. Sin el campo, esos skills no se usan |

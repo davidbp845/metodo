@@ -213,6 +213,7 @@
     ]
   },
   "enabledPlugins": {
-    "dev@metodo": true
+    "dev@metodo": true,
+    "telegram@claude-plugins-official": true
   }
 }

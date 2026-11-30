@@ -127,8 +127,14 @@
       "Bash(gh issue reopen*)",
       "Bash(gh label delete*)",
       "Edit(**/.github/workflows/**)",
-      "Edit(**/CLAUDE.md)",
-      "Edit(**/.claude/**)"
+      "Edit(**/.claude/settings*.json)",
+      "Edit(~/.claude/settings*.json)",
+      "Edit(~/.claude/hooks/**)",
+      "Edit(/{{DATA}}/Metodo/maquina/settings.plantilla.json)",
+      "Edit(/{{DATA}}/Metodo/maquina/instalar.sh)",
+      "Edit(/{{DATA}}/Metodo/maquina/hooks/**)",
+      "Edit(/{{DATA}}/Metodo/plugins/dev/hooks/**)",
+      "Edit(/{{DATA}}/Metodo/plugins/dev/scripts/hook-*.sh)"
     ],
     "additionalDirectories": [
       "{{DATA_NATIVA}}/Metodo",

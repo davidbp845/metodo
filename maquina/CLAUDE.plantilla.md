@@ -61,9 +61,10 @@ fires — this section documents intent, not enforcement.
 ## Safe to do without asking (local, reversible via git)
 - Read, search, and analyze any file in the project — except `.env` files and anything
   under a `secrets/` directory, which are blocked outright (see below).
-- Create, edit, or delete files within the project working tree — except `.env` files,
-  `CLAUDE.md` files, and anything under `.claude/` (settings, commands, skills...), which
-  need confirmation or are blocked (see below).
+- Create, edit, or delete files within the project working tree — except `.env` files
+  (blocked) and the files that define Claude's own permissions and hooks (see below).
+- Change how Claude works: `CLAUDE.md` files, and skills, commands and agents under
+  `.claude/` or in `Metodo`.
 - Implement features, refactor code, or fix bugs across any number of files.
 - Run the test suite and any linters/formatters/type checkers.
 - Run build commands.
@@ -117,7 +118,11 @@ fires — this section documents intent, not enforcement.
   deployment pipeline.
 - Modifying CI/CD configuration or any secrets/environment-variable store other than a
   local `.env` file (that one is blocked outright).
-- Editing a `CLAUDE.md` or anything else under `.claude/`.
+- Editing what defines Claude's own permissions and hooks: any `.claude/settings*.json`,
+  `~/.claude/hooks/`, and in `Metodo` `maquina/settings.plantilla.json`, `maquina/instalar.sh`,
+  `maquina/hooks/` and the hooks of plugin `dev`. Otherwise Claude could lift its own
+  limits, the `.env`/`secrets/` block included. Like that block, the rule covers the Edit
+  tools, not a write through Bash: never write to these files that way.
 - Installing global packages or anything that changes the system outside the project
   directory.
 - Destructive database migrations or manual schema/data changes, and any command against

@@ -41,7 +41,7 @@ Mientras una sesión trabaja en un issue *In progress*, el plugin escribe la hor
 
 ## Sprint en paralelo
 
-`/dev:sprint` agrupa hasta 3 issues de Ready que no se citan entre sí ni tocan los mismos ficheros, y los resuelve a la vez: cada uno con un subagente en su propio worktree de la carpeta del código, creado dentro del directorio de git para que no aparezca como fichero sin seguimiento. La sesión principal mueve el tablero, comenta, integra los resultados de uno en uno en la rama de trabajo (rebase y `merge --ff-only`), pasa la Verificación tras cada integración y cierra. Un conflicto al integrar devuelve el issue a la secuencia. El worktree no tiene lo que está fuera de git: el entorno virtual se enlaza desde el checkout principal, y la Verificación que cuenta es la de la rama de trabajo tras integrar. La rama de trabajo es la actual del checkout: la principal o una [rama larga](#ramas-largas).
+`/dev:sprint` agrupa hasta 3 issues de Ready que no se citan entre sí ni tocan los mismos ficheros, y los resuelve a la vez: cada uno con un subagente (Sonnet) en su propio worktree de la carpeta del código, creado dentro del directorio de git para que no aparezca como fichero sin seguimiento. La sesión principal mueve el tablero, comenta, integra los resultados de uno en uno en la rama de trabajo (rebase y `merge --ff-only`), pasa la Verificación tras cada integración y cierra. Un conflicto al integrar devuelve el issue a la secuencia. El worktree no tiene lo que está fuera de git: el entorno virtual se enlaza desde el checkout principal, y la Verificación que cuenta es la de la rama de trabajo tras integrar. La rama de trabajo es la actual del checkout: la principal o una [rama larga](#ramas-largas).
 
 ## Ramas largas
 

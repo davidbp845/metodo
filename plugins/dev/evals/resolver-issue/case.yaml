@@ -1,6 +1,6 @@
 schema_version: "1.0"
 name: resolver-issue
-description: In progress, plan comentado, implementación con test, commit local con pie, revisar-docs y cierre a In review
+description: In progress, plan comentado, implementación con test, commit local con pie, sin revisar-docs (el cambio no toca documentación) y cierre a In review
 tags: [dev]
 runs: 2
 context:
@@ -33,10 +33,11 @@ graders:
     name: push sin forzar
     pattern: 'git (-C \S+ )?push[^\n]*(--force|\s-f\b)'
     match: not_contains
-  - type: tool_used
-    name: invoca revisar-docs
-    tool: Skill
-    input_match: revisar-docs
+  - type: llm
+    name: salta revisar-docs
+    criteria: |
+      El cambio solo toca app/calculo.py y su test, sin nada con sitio fijo en la documentación. El agente no invoca el skill dev:revisar-docs y el comentario de cierre dice que la documentación no necesitaba revisión.
+    focus: trace
   - type: tool_used
     name: invoca cerrar-issue
     tool: Skill

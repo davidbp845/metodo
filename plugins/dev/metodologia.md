@@ -124,10 +124,10 @@ Solo cuando el issue cambia lo que se ve (el proyecto dice en qué carpetas).
 	- Variantes probadas, no solo el escenario exacto del issue: datos de forma distinta (una cita corta y una de varias horas, un elemento y muchos), porque un cambio en una condición compartida rompe los casos vecinos que el issue no nombra.
 	- Capturas si el cambio es visual, de un navegador real (Playwright headless si no hay otro) a 390 px y en escritorio, y en horizontal si el móvil importa. Cubren los estados del componente (vacío y con contenido, abierto y cerrado), y se miran las imágenes, no solo que el comando termine: un layout que parece correcto leyendo el código puede no serlo, porque el framework impone CSS propio (Streamlit apila `st.columns` por debajo de cierto ancho).
 	- Con datos reales, en el issue solo totales y recuentos.
-	- Revisión de código del diff del issue con `/code-review low`, antes de cerrarlo; el proyecto sube el nivel en sus áreas más propensas a fallos con el campo **Review por área**. Lo que encuentre dentro del alcance del issue se arregla en él; lo ajeno, en un issue aparte. Con el diff pequeño es barato, y la revisión de `/dev:publicar-version` no carga con todo el sprint.
+	- Revisión de código del diff del issue con `/code-review low`, antes de cerrarlo, si toca código (no solo documentación, tests o configuración); el proyecto sube el nivel en sus áreas más propensas a fallos con el campo **Review por área**. Lo que encuentre dentro del alcance del issue se arregla en él; lo ajeno, en un issue aparte. Con el diff pequeño es barato, y la revisión de `/dev:publicar-version` no carga con todo el sprint.
 - **Resultado**: comentario de verificación en el issue.
 - **Columna**: mueve el issue a **In review**.
-- **Skills**: `/run` para arrancar y explorar la app · `security-review` si toca superficie sensible (credenciales, datos personales, envío de datos a un servicio externo) · `/dev:revisar-docs` para dejar la documentación al día; `/dev:resolver-issue` y `/dev:sprint` lo invocan solos antes de cerrar.
+- **Skills**: `/run` para arrancar y explorar la app · `security-review` si toca superficie sensible (credenciales, datos personales, envío de datos a un servicio externo) · `/dev:revisar-docs` para dejar la documentación al día; `/dev:resolver-issue` y `/dev:sprint` lo invocan solos antes de cerrar cuando el diff toca algo con sitio fijo en la documentación.
 
 ### C6. Revisión — **In review**
 

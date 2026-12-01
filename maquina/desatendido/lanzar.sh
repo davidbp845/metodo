@@ -25,6 +25,7 @@ done
 
 aqui=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 metodo=$(dirname "$(dirname "$aqui")")
+scripts=$metodo/plugins/dev/scripts
 data=$(dirname "$metodo")
 config=${CLAUDE_CONFIG_DIR:-$HOME/.claude}
 tope=${METODO_TOPE_USD:-5}
@@ -82,40 +83,24 @@ tomar_cerrojo() {
 soltar_cerrojo() { rm -f "$1/pid"; rmdir "$1" 2>/dev/null; }
 
 proyecto() {
-	local carpeta=$1 nombre metodo_md owner numero limite codigo rama principal items ready en_revision variable
+	local carpeta=$1 nombre codigo cola en_revision limite ready variable
 	nombre=$(basename "$carpeta")
-	metodo_md=$(sed -n '/^## Método/,/^## /p' "$carpeta/CLAUDE.md")
-	owner=$(printf '%s\n' "$metodo_md" | grep -m1 '^- Tablero:' | sed -n 's/.*owner `\([^`]*\)`.*/\1/p')
-	numero=$(printf '%s\n' "$metodo_md" | grep -m1 '^- Tablero:' | sed -n 's/.*número `\([0-9]*\)`.*/\1/p')
-	if [ -z "$owner" ] || [ -z "$numero" ]; then decir "$nombre" "sin tablero en el ## Método"; return; fi
-	limite=$(printf '%s\n' "$metodo_md" | sed -n 's/^- Límite de In review: \([0-9]*\).*/\1/p' | head -1)
-	limite=${limite:-10}
-	codigo=$carpeta
-	local r
-	r=$(printf '%s\n' "$metodo_md" | grep -m1 '^- Repo:' | sed -n 's/.* en `\([^`]*\)`.*/\1/p')
-	[ -n "$r" ] && codigo="$carpeta/$r"
+	if ! "$scripts/metodo.sh" tablero "$carpeta" >/dev/null 2>&1; then decir "$nombre" "sin tablero en el ## Método"; return; fi
+	codigo=$("$scripts/metodo.sh" repos "$carpeta" | head -1 | cut -f3)
 
 	# El checkout tiene que estar libre: sin cambios a medias ni otra sesión trabajando en él.
 	if [ -n "$(git -C "$codigo" status --porcelain 2>/dev/null)" ]; then decir "$nombre" "cambios sin commitear, no se toca"; return; fi
 	if sesion_abierta "$carpeta"; then decir "$nombre" "hay una sesión de Claude abierta en la carpeta"; return; fi
 
-	rama=$(git -C "$codigo" branch --show-current 2>/dev/null)
-	principal=$(git -C "$codigo" symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null)
-	principal=${principal#origin/}
-	if [ -z "$principal" ]; then
-		if git -C "$codigo" rev-parse --verify -q main >/dev/null; then principal=main; else principal=master; fi
-	fi
-
-	items=$(gh project item-list "$numero" --owner "$owner" --format json --limit 500 2>/dev/null) || { decir "$nombre" "no se pudo leer el tablero"; return; }
-	en_revision=$(printf '%s' "$items" | jq '[.items[] | select(.status == "In review")] | length' 2>/dev/null)
-	ready=$(printf '%s' "$items" | jq --arg rama "$rama" --arg principal "$principal" '[.items[] | select(.status == "Ready")
-		| (.labels // [] | map(select(startswith("rama:")))) as $r
-		| select(if $rama == $principal then $r == [] else ($r | index("rama:" + $rama)) != null end)] | length' 2>/dev/null)
-	case "${en_revision:-x}-${ready:-x}" in *[!0-9-]* | -* | *-) decir "$nombre" "no se pudo leer el tablero"; return ;; esac
+	cola=$("$scripts/tablero.sh" cola "$carpeta" 2>/dev/null) || { decir "$nombre" "no se pudo leer el tablero"; return; }
+	en_revision=$(printf '%s\n' "$cola" | sed -n 's/^in_review=//p')
+	limite=$(printf '%s\n' "$cola" | sed -n 's/^limite=//p')
+	ready=$(printf '%s\n' "$cola" | sed -n 's/^ready=//p')
+	case "${en_revision:-x}-${limite:-x}-${ready:-x}" in *[!0-9-]* | -* | *-) decir "$nombre" "no se pudo leer el tablero"; return ;; esac
 	if [ "$en_revision" -ge "$limite" ]; then decir "$nombre" "In review lleno ($en_revision de $limite)"; return; fi
 	if [ "$ready" -eq 0 ] && [ "$barridos" = 0 ]; then decir "$nombre" "nada en Ready"; return; fi
 
-	variable=$(printf '%s\n' "$metodo_md" | sed -n 's/^[[:space:]]*- Variable: `\([A-Za-z_][A-Za-z0-9_]*=[^`]*\)`.*/\1/p' | head -1)
+	variable=$("$scripts/metodo.sh" campo Demo/Variable "$carpeta" 2>/dev/null | sed -n 's/^`\([A-Za-z_][A-Za-z0-9_]*=[^`]*\)`.*/\1/p' | head -1)
 	if [ "$simular" = 1 ]; then decir "$nombre" "abriría /dev:siguiente ($ready en Ready${variable:+, con $variable})"; return; fi
 
 	# Un cerrojo por proyecto: una ejecución que se alarga no se solapa con la siguiente.

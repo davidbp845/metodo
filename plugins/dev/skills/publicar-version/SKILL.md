@@ -5,7 +5,7 @@ argument-hint: commit o rama a etiquetar (opcional; por defecto la punta de la r
 ---
 Publica una versión nueva del proyecto sobre "$ARGUMENTS" (si está vacío, la punta de la rama principal). Lee antes la sección `## Método` del `CLAUDE.md` del proyecto.
 
-Si `## Método` indica **Repo**, todos los comandos `gh` llevan `-R <repo>`, y el fichero de la versión, las etiquetas y los commits son los de la carpeta que indica, no los de la raíz del proyecto.
+El repo y la carpeta del código son los de la primera línea de `${CLAUDE_SKILL_DIR}/../../scripts/metodo.sh repos`: los del campo **Repo** o, sin él, la raíz del proyecto (repo `-`). Con campo Repo, todos los comandos `gh` llevan `-R <repo>`, y el fichero de la versión, las etiquetas y los commits son los de esa carpeta.
 
 Si `## Método` no tiene el campo **Versionado**, di que el proyecto no versiona y termina sin tocar nada: versionar es una decisión del proyecto, no de este skill.
 

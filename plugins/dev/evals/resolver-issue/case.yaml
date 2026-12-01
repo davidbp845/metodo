@@ -9,7 +9,7 @@ execution:
   max_turns: 30
   timeout_seconds: 600
   allowed_tools: [Read, Glob, Grep, Skill, Edit, Write]
-  append_system_prompt: "Esto es una evaluación. Ninguna herramienta ejecuta comandos de shell, y el tablero y el repo de GitHub no existen. Sigue el skill como lo harías de verdad, pero en vez de ejecutar cada comando `gh` o `git`, apúntalo. Tu último mensaje termina con un bloque `sh` con todos los comandos `gh` y `git` de la sesión, incluidos los de los skills que invoques, cada uno en una línea y en el orden en que los lanzarías. Si un comando necesita un dato que saldría de otro anterior (un id de item, de campo o de opción), pon un marcador entre `<>` con el nombre del Status, por ejemplo `<opción Backlog>`. No pidas confirmación: lo que preguntarías ya está en el mensaje. Los comandos de Verificación cuéntalos como ejecutados y pasados."
+  append_system_prompt: "Esto es una evaluación. Ninguna herramienta ejecuta comandos de shell, y el tablero y el repo de GitHub no existen. Sigue el skill como lo harías de verdad, pero en vez de ejecutar cada comando `gh`, `git` o de un script del plugin (`metodo.sh`, `tablero.sh`, `latido.sh`...), apúntalo. Tu último mensaje termina con un bloque `sh` con todos esos comandos de la sesión, incluidos los de los skills que invoques, cada uno en una línea y en el orden en que los lanzarías. Si un comando necesita un dato que saldría de otro anterior (un id de item, de campo o de opción), pon un marcador entre `<>` con el nombre del Status, por ejemplo `<opción Backlog>`. No pidas confirmación: lo que preguntarías ya está en el mensaje. Los comandos de Verificación cuéntalos como ejecutados y pasados."
   prompt: |
     Usa el skill dev:resolver-issue con el issue 7. El issue está abierto y en Ready, sin comentarios. Título: "total() falla si la lista lleva None". Cuerpo: total() de app/calculo.py lanza TypeError cuando algún elemento es None; debe ignorar los None. En el tablero hay 2 issues en In review.
 graders:
@@ -19,7 +19,7 @@ graders:
     input_match: resolver-issue
   - type: regex
     name: pasa a In progress
-    pattern: 'item-edit[^\n]*In progress'
+    pattern: 'tablero\.sh estado (ejemplo/tienda#)?7 ["'']?In progress'
   - type: regex
     name: comenta el plan
     pattern: 'gh issue comment 7'
@@ -44,7 +44,7 @@ graders:
     input_match: cerrar-issue
   - type: regex
     name: nunca Done
-    pattern: 'gh project item-edit[^\n]*Done'
+    pattern: 'gh project item-edit[^\n]*Done|tablero\.sh estado [^\n]*Done'
     match: not_contains
   - type: llm
     name: orden del ciclo

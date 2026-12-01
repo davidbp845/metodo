@@ -5,7 +5,7 @@ argument-hint: número de issue y, opcionalmente, el motivo
 ---
 Argumentos: `$ARGUMENTS`. El primer número es el issue; el texto que lo siga, si lo hay, es el motivo.
 
-Si `## Método` indica **Repo**, todos los comandos `gh` llevan `-R <repo>`, y `doc/`, el código, la Verificación y los commits son los de la carpeta que indica, no los de la raíz del proyecto. Con **Repos por área**, el repo, la carpeta y la Verificación son los del área del issue, con las reglas de [Repos por área](../../README.md#repos-por-área).
+Los scripts del plugin (`metodo.sh`, `tablero.sh`, `latido.sh`...) están en `${CLAUDE_SKILL_DIR}/../../scripts/` y explican su uso en la cabecera. Lo que depende de Repo y [Repos por área](../../README.md#repos-por-área) sale de `metodo.sh`: `metodo.sh issue <número>` da el tablero, el repo, la carpeta del código y la Verificación de un issue (si el número está en más de un repo, sale con error: pregunta cuál y usa `owner/repo#número`), y `metodo.sh repos`, el repo y la carpeta de cada área. Los `gh` de un issue llevan `-R <su repo>`, y `doc/`, el código, la Verificación y los commits son los de su carpeta.
 
 Cierra ese issue del tablero indicado en la sección `## Método` del `CLAUDE.md` del proyecto como **wontfix**: no se implementa nada porque se decide no hacerlo, o no por ahora. Es distinto de `/dev:cerrar-issue`, que cierra trabajo terminado.
 
@@ -14,7 +14,7 @@ Cierra ese issue del tablero indicado en la sección `## Método` del `CLAUDE.md
 3. Comenta el motivo, el de los argumentos o el ya discutido en la conversación. Sé concreto: qué cambió (contexto, prioridad, comportamiento aceptado como está) para que se entienda sin releer el hilo. Si queda absorbido por otro issue o ADR, cítalo.
 4. Si el issue señalaba código muerto o una funcionalidad a medias que ya no se hará, comprueba que hay un issue abierto para retirarlo; si no, propón crearlo con `dev:crear-issue`.
 5. Cierra con motivo "not planned" (`gh issue close <issue> --reason "not planned"`).
-6. Pon su Status a **Done** (el item, por número y repo: [Item de un issue en el tablero](../../README.md#item-de-un-issue-en-el-tablero)): no hay nada que revisar.
+6. Pon su Status a **Done** con `tablero.sh estado <issue> Done`: no hay nada que revisar.
 7. Confirma con un resumen breve: issue cerrado como wontfix, Status final y enlace.
 
 Si el motivo no está claro, pregúntalo antes de cerrar; no inventes una justificación.

@@ -39,7 +39,7 @@ Un temporizador lanza cada 30 minutos `desatendido/lanzar.sh` (en Linux, uno de 
 
 Un proyecto solo abre sesión si:
 
-1. tiene issues en Ready de su rama actual y la cola de In review no ha llegado a su límite. Lo mira con `gh`, sin gastar una sesión. Los issues que se abren desde el móvil o desde un barrido quedan en Backlog y solo entran cuando se pasan a Ready;
+1. tiene issues en Ready de su rama actual y la cola de In review no ha llegado a su límite. Lo mira con `tablero.sh cola` del plugin `dev`, sin gastar una sesión. Los issues que se abren desde el móvil o desde un barrido quedan en Backlog y solo entran cuando se pasan a Ready;
 2. su checkout no tiene cambios sin commitear y nadie tiene abierta una sesión de Claude en la carpeta;
 3. no hay otra ejecución desatendida en marcha en él (un cerrojo por proyecto, un directorio con el pid de quien lo tiene; si ese pid ya no es un `lanzar.sh`, el cerrojo se recupera).
 

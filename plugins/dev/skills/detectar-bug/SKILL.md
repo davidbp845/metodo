@@ -5,7 +5,7 @@ argument-hint: descripción del comportamiento observado
 ---
 Diagnostica el comportamiento observado: "$ARGUMENTS"
 
-Si `## Método` indica **Repo**, todos los comandos `gh` llevan `-R <repo>`, y `doc/`, el código, la Verificación y los commits son los de la carpeta que indica, no los de la raíz del proyecto. Con **Repos por área**, el repo, la carpeta y la Verificación son los del área del issue, con las reglas de [Repos por área](../../README.md#repos-por-área).
+Los scripts del plugin (`metodo.sh`, `tablero.sh`, `latido.sh`...) están en `${CLAUDE_SKILL_DIR}/../../scripts/` y explican su uso en la cabecera. Lo que depende de Repo y [Repos por área](../../README.md#repos-por-área) sale de `metodo.sh`: `metodo.sh issue <número>` da el tablero, el repo, la carpeta del código y la Verificación de un issue (si el número está en más de un repo, sale con error: pregunta cuál y usa `owner/repo#número`), y `metodo.sh repos`, el repo y la carpeta de cada área. Los `gh` de un issue llevan `-R <su repo>`, y `doc/`, el código, la Verificación y los commits son los de su carpeta.
 
 1. Investiga en el código qué debería pasar frente a lo que se reporta, citando fichero:línea de lo que sustenta el diagnóstico. Si ayuda, ejecuta el test relacionado o reproduce el flujo, con las mismas restricciones de `CLAUDE.md` sobre bases de datos y servicios externos reales. Si un test existente fija el comportamiento reportado, dilo: si está codificado a propósito (y el fix tendrá que cambiar ese test) o si nadie lo cubrió.
 2. Decide:

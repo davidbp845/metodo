@@ -3,7 +3,7 @@ name: streamlit
 description: Carga la guía de apps Streamlit del Método o, con `revisar`, contrasta una app con ella y abre un issue con lo que no cumple
 argument-hint: "[revisar]"
 ---
-Si `## Método` indica **Repo**, todos los comandos `gh` llevan `-R <repo>`, y `doc/`, el código, la Verificación y los commits son los de la carpeta que indica, no los de la raíz del proyecto. Con **Repos por área**, el repo, la carpeta y la Verificación son los del área del issue, con las reglas de [Repos por área](../../README.md#repos-por-área).
+Los scripts del plugin (`metodo.sh`, `tablero.sh`, `latido.sh`...) están en `${CLAUDE_SKILL_DIR}/../../scripts/` y explican su uso en la cabecera. Lo que depende de Repo y [Repos por área](../../README.md#repos-por-área) sale de `metodo.sh`: `metodo.sh issue <número>` da el tablero, el repo, la carpeta del código y la Verificación de un issue (si el número está en más de un repo, sale con error: pregunta cuál y usa `owner/repo#número`), y `metodo.sh repos`, el repo y la carpeta de cada área. Los `gh` de un issue llevan `-R <su repo>`, y `doc/`, el código, la Verificación y los commits son los de su carpeta.
 
 La guía es `guia.md`, en la carpeta base de este skill: reglas de aspecto (`A1`, `A2`…), que mandan, y reglas técnicas (`T1`, `T2`…). Este skill no cambia código. Si el repo del método común (la carpeta `Metodo` que nombra el `CLAUDE.md` global) tiene `local/streamlit.md`, es el complemento de esta máquina: qué apps sirven de modelo para cada regla y cuáles la cumplen. Se lee junto a la guía; sin él, la guía basta.
 

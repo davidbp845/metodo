@@ -34,25 +34,27 @@ inicio=${2:?uso: metricas.sh <carpeta> <inicio AAAA-MM-DD>}
 claude_md="$carpeta/CLAUDE.md"
 [ -f "$claude_md" ] || { echo "No existe $claude_md" >&2; exit 1; }
 
-metodo=$(sed -n '/^## Método/,/^## /p' "$claude_md")
-tablero=$(printf '%s\n' "$metodo" | grep -m1 '^- Tablero:')
-owner=$(printf '%s' "$tablero" | sed -n 's/.*owner `\([^`]*\)`.*/\1/p')
-numero=$(printf '%s' "$tablero" | sed -n 's/.*número `\([0-9]*\)`.*/\1/p')
-linea_repo=$(printf '%s\n' "$metodo" | grep -m1 '^- Repo:')
-# Líneas de Repos por área: `  - `etiqueta`: `owner/repo` en `carpeta``.
-areas=$(printf '%s\n' "$metodo" | awk '/^- Repos por área:/ { f = 1; next } f && /^- / { exit } f && /^[[:space:]]+- / { print }')
+scripts=$(dirname "$0")
+read -r owner numero _ <<<"$("$scripts/metodo.sh" tablero "$carpeta" 2>/dev/null)"
+# Repos del proyecto (metodo.sh repos): `área  owner/repo  carpeta  Verificación`; el primero es
+# el de Repo o la raíz, y los demás los de Repos por área.
+repos=$("$scripts/metodo.sh" repos "$carpeta")
+areas=$(printf '%s\n' "$repos" | tail -n +2)
+
+if [ -n "${METRICAS_PAR+x}" ]; then
+	repo=${METRICAS_PAR%%$'\t'*}
+	codigo=${METRICAS_PAR#*$'\t'}
+else
+	repo=$(printf '%s\n' "$repos" | head -1 | cut -f2)
+	codigo=$(printf '%s\n' "$repos" | head -1 | cut -f3)
+	[ "$repo" = - ] && repo=$(cd "$carpeta" && gh repo view --json nameWithOwner -q .nameWithOwner 2>/dev/null)
+fi
 
 # Con Repos por área, cada repo se mide en una pasada propia (METRICAS_PAR = `repo<TAB>carpeta`) y
 # se suman: los issues y commits de cada repo son distintos, el tablero es el mismo.
 if [ -n "$areas" ] && [ -z "${METRICAS_PAR+x}" ]; then
-	pares=$(printf '%s\n' "$areas" | sed -n 's/^[^:]*: `\([^`]*\)` en `\([^`]*\)`.*/\1\t\2/p')
-	if [ -n "$linea_repo" ]; then
-		pares=$(printf '%s\t%s\n%s' "$(printf '%s' "$linea_repo" | sed -n 's/^- Repo: `\([^`]*\)`.*/\1/p')" \
-			"$(printf '%s' "$linea_repo" | sed -n 's/.* en `\([^`]*\)`.*/\1/p')" "$pares")
-	else
-		pares=$(printf '%s\t.\n%s' "$(cd "$carpeta" && gh repo view --json nameWithOwner -q .nameWithOwner 2>/dev/null)" "$pares")
-	fi
-	printf '%s\n' "$pares" | awk -F'\t' 'NF == 2 && $1 != "" && !visto[$1]++' | while IFS= read -r par; do
+	{ printf '%s\t%s\n' "$repo" "$codigo"; printf '%s\n' "$areas" | cut -f2,3; } |
+		awk -F'\t' 'NF == 2 && $1 != "" && !visto[$1]++' | while IFS= read -r par; do
 		METRICAS_PAR=$par bash "$0" "$carpeta" "$inicio"
 	done | jq -s -c '
 		def suma(f): if any(.[]; f == null) then null else (map(f) | add) end;
@@ -66,17 +68,6 @@ if [ -n "$areas" ] && [ -z "${METRICAS_PAR+x}" ]; then
 			repo_sin_tablero: .[0].repo_sin_tablero
 		}' | jq -c --argjson coste "$(coste)" '. + {coste: $coste}'
 	exit
-fi
-
-if [ -n "${METRICAS_PAR+x}" ]; then
-	repo=${METRICAS_PAR%%$'\t'*}
-	codigo="$carpeta/${METRICAS_PAR#*$'\t'}"
-elif [ -n "$linea_repo" ]; then
-	repo=$(printf '%s' "$linea_repo" | sed -n 's/^- Repo: `\([^`]*\)`.*/\1/p')
-	codigo="$carpeta/$(printf '%s' "$linea_repo" | sed -n 's/.* en `\([^`]*\)`.*/\1/p')"
-else
-	codigo="$carpeta"
-	repo=$(cd "$carpeta" && gh repo view --json nameWithOwner -q .nameWithOwner 2>/dev/null)
 fi
 
 nulo() { [ -n "$1" ] && printf '%s' "$1" || printf null; }

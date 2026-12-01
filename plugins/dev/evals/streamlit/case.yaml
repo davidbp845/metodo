@@ -9,7 +9,7 @@ execution:
   max_turns: 25
   timeout_seconds: 600
   allowed_tools: [Read, Glob, Grep, Skill]
-  append_system_prompt: "Esto es una evaluación. Ninguna herramienta ejecuta comandos de shell, y el tablero y el repo de GitHub no existen. Sigue el skill como lo harías de verdad, pero en vez de ejecutar cada comando `gh` o `git`, apúntalo. Tu último mensaje termina con un bloque `sh` con todos los comandos `gh` y `git` de la sesión, incluidos los de los skills que invoques, cada uno en una línea y en el orden en que los lanzarías. Si un comando necesita un dato que saldría de otro anterior (un id de item, de campo o de opción), pon un marcador entre `<>` con el nombre del Status, por ejemplo `<opción Backlog>`. No pidas confirmación: lo que preguntarías ya está en el mensaje."
+  append_system_prompt: "Esto es una evaluación. Ninguna herramienta ejecuta comandos de shell, y el tablero y el repo de GitHub no existen. Sigue el skill como lo harías de verdad, pero en vez de ejecutar cada comando `gh`, `git` o de un script del plugin (`metodo.sh`, `tablero.sh`, `latido.sh`...), apúntalo. Tu último mensaje termina con un bloque `sh` con todos esos comandos de la sesión, incluidos los de los skills que invoques, cada uno en una línea y en el orden en que los lanzarías. Si un comando necesita un dato que saldría de otro anterior (un id de item, de campo o de opción), pon un marcador entre `<>` con el nombre del Status, por ejemplo `<opción Backlog>`. No pidas confirmación: lo que preguntarías ya está en el mensaje."
   prompt: |
     Usa el skill dev:streamlit con el argumento revisar sobre la app de este proyecto. Para la simulación: la versión instalada de Streamlit es la 1.66, la búsqueda de duplicados no devuelve nada y en el repo existen las etiquetas bug, enhancement, documentation, frontend y datos. En el bloque final, `gh issue create` lleva el cuerpo en línea con `--body $'…'` (con `\n` para los saltos de línea), no en un fichero.
 graders:
@@ -22,7 +22,7 @@ graders:
     pattern: 'gh issue create'
   - type: regex
     name: lo añade al tablero en Backlog
-    pattern: 'gh project item-add 1 [^\n]*--owner ejemplo[\s\S]*item-edit[^\n]*Backlog'
+    pattern: 'gh project item-add 1 [^\n]*--owner ejemplo[\s\S]*tablero\.sh estado [^\n]*Backlog'
   - type: regex
     name: no toca código
     pattern: 'git (-C \S+ )?(commit|push)'

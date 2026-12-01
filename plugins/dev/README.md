@@ -35,7 +35,7 @@ Se instala con `/plugin install dev --marketplace davidbp845/metodo`.
 
 Mientras una sesión trabaja en un issue *In progress*, el plugin escribe la hora UTC (ISO 8601) en el campo de texto `Latido` del tablero, para que quien lo lea sepa que ese issue se está resolviendo ahora y no lleva días parado. Al pasar por GitHub vale igual en local que en un servidor.
 
-- `/dev:resolver-issue` y `/dev:sprint` lo fijan al pasar el issue a *In progress* (`scripts/latido.sh fijar`); `/dev:cerrar-issue` y el sprint lo quitan al cerrar (`latido.sh quitar <issue>`). Una sesión puede llevar varios a la vez, como los del grupo en paralelo de un sprint.
+- `/dev:resolver-issue` y `/dev:sprint` lo fijan al pasar el issue a *In progress* (`scripts/latido.sh fijar`, con el tablero y el repo de `scripts/metodo.sh issue`); `/dev:cerrar-issue` y el sprint lo quitan al cerrar (`latido.sh quitar <issue>`). Una sesión puede llevar varios a la vez, como los del grupo en paralelo de un sprint.
 - Los hooks de `hooks/hooks.json` lo mantienen: `UserPromptSubmit` y `PostToolUse` reescriben la hora como mucho cada 5 minutos, `Stop` vacía el campo al acabar el turno, salvo que la sesión tenga trabajo en segundo plano (tests, evaluaciones…): entonces lo sigue reescribiendo mientras ese trabajo dure (`latido.sh mantener`). `SessionEnd` además olvida los issues. Si la sesión muere sin avisar, el lector lo da por caducado a los 15 minutos.
 - Para activarlo en un tablero, se le crea un campo de texto llamado `Latido` (`gh project field-create <número> --owner <owner> --name Latido --data-type TEXT`). Sin él, `fijar` lo dice y no escribe nada. El `gh` de cada máquina necesita el alcance `project`.
 
@@ -53,28 +53,23 @@ Un issue que va a una rama larga, una funcionalidad que se desarrolla aparte y a
 
 ## Repos por área
 
-Un tablero puede tener issues en varios repos: los de un área (p. ej. `marketing`, sin código) en un repo, y el resto en el de siempre. El campo **Repos por área** da, para cada etiqueta de área, su repo y su carpeta, y opcionalmente su Verificación. Sin el campo, todo va al repo de **Repo** (o al de la raíz).
+Un tablero puede tener issues en varios repos: los de un área (p. ej. `marketing`, sin código) en un repo, y el resto en el de siempre. El campo **Repos por área** da, para cada etiqueta de área, su repo y su carpeta, y opcionalmente su Verificación. Sin el campo, todo va al repo de **Repo** (o al de la raíz). Estas reglas las aplica `scripts/metodo.sh`: `metodo.sh repos` da el repo, la carpeta y la Verificación de cada área, y `metodo.sh issue <número>` los de un issue.
 
-- **Repo de un issue**: el de la línea de su etiqueta de área; si no lleva ninguna listada, el de **Repo**. Un issue con dos etiquetas listadas que apuntan a repos distintos es ambiguo: se pregunta. Al crear un issue, primero se elige la etiqueta de área y de ella sale el repo donde se abre.
+- **Repo de un issue**: el de la línea de su etiqueta de área; si no lleva ninguna listada, el de **Repo**. Un issue con dos etiquetas listadas que apuntan a repos distintos es ambiguo: se pregunta. Al crear un issue, primero se elige la etiqueta de área y de ella sale el repo donde se abre. De un issue que ya existe, el repo es el de su item del tablero, y la línea, la de su etiqueta de área en ese repo.
 - **Carpeta del código**: la de esa misma línea. Ahí se leen `doc/`, se edita, se hace el commit y se mira la rama; los `gh` del issue llevan `-R <su repo>`.
 - **Verificación**: la de la línea del área, si la lleva. Si no, no hay verificación automática: el comentario de cierre dice qué tiene que revisar el usuario en In review. Las Verificaciones extra solo cuentan para el repo de **Repo**.
-- **Número de issue suelto** (`/dev:resolver-issue 12`): se busca entre los items del tablero (`gh project item-list`, cuyo `content.repository` da el repo de cada uno). Si el número está en más de un repo, se pregunta. También vale `owner/repo#12`.
+- **Número de issue suelto** (`/dev:resolver-issue 12`): `metodo.sh issue` lo busca entre los items del tablero de los repos del proyecto (`content.repository` da el repo de cada uno). Si el número está en más de un repo, sale con error y se pregunta. También vale `owner/repo#12`.
 - **Listados del tablero entero** (`/dev:sprint`, `/dev:higiene-tablero`, `/dev:retro`): el tablero ya da los items de todos los repos; cada comando sobre un issue usa el repo del item, y lo que se lista por repo (`gh issue list`, eventos, commits) se pide a cada repo del proyecto y se cruza con los items por número y repo. `scripts/metricas.sh` mide cada repo y suma.
 
 ## Item de un issue en el tablero
 
-Un tablero puede tener dos items con el mismo número de issue: los de [Repos por área](#repos-por-área), o los de un repo antiguo que sigue en el tablero. Por eso el item de un issue se localiza por número **y** repo, nunca solo por número:
+Un tablero puede tener dos items con el mismo número de issue: los de [Repos por área](#repos-por-área), o los de un repo antiguo que sigue en el tablero. Por eso el item de un issue se localiza por número **y** repo, nunca solo por número. Lo hacen los scripts del plugin, que los skills llaman en vez de repetir los pasos a mano:
 
-```sh
-gh project item-list <número> --owner <owner> --format json --limit 500 \
-  | jq -r --arg repo '<owner/repo>' --argjson n <issue> \
-      '.items[] | select(.content.number == $n and (.content.repository | ascii_downcase) == ($repo | ascii_downcase)) | .id'
-```
-
-- El repo es el del issue: el de **Repo**, el de su área en Repos por área o, sin ninguno de los dos, el de `gh repo view --json nameWithOwner` en la raíz.
-- `--limit 500` porque, sin él, `item-list` da solo los 30 primeros items y el issue puede quedar fuera.
-- Si no sale ningún item, o sale más de uno, se dice y no se edita nada.
-- Lo mismo vale al cruzar items del tablero con un listado por repo (`gh issue list`, eventos): se cruzan por número y repo.
+- `scripts/metodo.sh issue <número>` da el item y su Status entre los items con ese número en los repos del proyecto: el de **Repo** (o, sin él, el de `gh repo view` en la raíz) y los de Repos por área. Si sale más de uno, da error y pide `owner/repo#número`; si no sale ninguno, el item va vacío.
+- `scripts/tablero.sh estado <issue> <Status>` cambia el Status de ese item, y nada si no hay exactamente uno. Con In review espera a la automatización del tablero «item closed → Done», deshace una vez su paso a Done y la reapertura del issue que provoque, y sale con error si el issue queda abierto o en Done.
+- `scripts/tablero.sh cola` da los items en In review frente al **Límite de In review** y los Ready de la rama actual de la carpeta del código, aparte de los de otras ramas ([Ramas largas](#ramas-largas)). La usan `/dev:resolver-issue`, `/dev:sprint`, `/dev:siguiente` y las sesiones desatendidas.
+- Los dos leen el tablero con `gh project item-list --limit 500`: sin el límite, da solo los 30 primeros items y el issue puede quedar fuera.
+- Al cruzar items del tablero con un listado por repo (`gh issue list`, eventos), también se cruzan por número y repo.
 
 ## Modo demo
 
@@ -95,13 +90,13 @@ Pautas para los datos de demo:
 Las reglas del Método que se pueden comprobar sin interpretar texto las aplica `hooks/hooks.json` en todos los proyectos que activan el plugin, en vez de depender de que Claude las recuerde:
 
 - `scripts/hook-git.sh` (antes de cada Bash) rechaza `git add -A`, `.`, `-u` o `*` y `git commit -a`, que pueden meter cambios de otra sesión, y un asunto de `git commit -m` que no empiece por `feat`, `fix`, `docs`, `refactor`, `test`, `chore` o `perf` (con ámbito o sin él). Pide confirmación para un `feat` o `fix` (también `feat!`) sin pie `Issue: #NN` o `Issues:`, que puede ser un olvido o trabajo que no sale de ningún issue; para encontrar el pie lee el mensaje entero, del heredoc hasta su delimitador o de todos los `-m`. Un mensaje en una variable o en `-F fichero` no lo lee y lo deja pasar.
-- `scripts/hook-done.sh` (antes de cada Bash) pide confirmación al pasar un item del tablero a Done con `gh project item-edit`, salvo que el issue esté cerrado como *not planned* (`/dev:cerrar-issue-wontfix`). Si GitHub no responde, deja pasar.
+- `scripts/hook-done.sh` (antes de cada Bash) pide confirmación al pasar un item del tablero a Done, con `gh project item-edit` o con `tablero.sh estado <issue> Done`, salvo que el issue esté cerrado como *not planned* (`/dev:cerrar-issue-wontfix`). Si GitHub no responde, deja pasar.
 - `scripts/hook-demo.sh` (antes de cada Edit, Write o Bash) pide confirmación al cambiar el Fichero del campo **Demo**: con Edit o Write, o desde Bash con las escrituras habituales (`>`, `sed -i`, `tee`, `mv`, `cp`...) en una orden que lo nombra. Leerlo no pide nada.
 - `scripts/hook-formateador.sh` (tras cada Edit o Write) pasa por el fichero editado la orden del campo **Formateador** de `## Método`. Si la orden falla, Claude ve su salida.
 
 ## Sección `## Método` del proyecto
 
-Los skills la leen al empezar. Si falta un dato obligatorio, el skill lo dice y para, en vez de suponerlo.
+Los skills la leen al empezar. Si falta un dato obligatorio, el skill lo dice y para, en vez de suponerlo. Los scripts del plugin, y los skills para lo que depende de Repo y Repos por área, la leen con `scripts/metodo.sh`, el único lector del formato: `metodo.sh campo <campo>[/<subcampo>]` da el texto de un campo, y `tablero`, `repos` e `issue`, los datos ya interpretados (uso en su cabecera).
 
 ```markdown
 ## Método
@@ -177,7 +172,7 @@ Sin el campo Repo, el repo de GitHub se deduce de `gh repo view --json nameWithO
 
 `evals/` tiene una suite de `claude plugin eval` con un caso por skill del ciclo (`crear-issue`, `resolver-issue`, `cerrar-issue`, `sprint`, `publicar-version`), uno del sprint en paralelo (`sprint-paralelo`), uno del sprint en una rama larga (`sprint-rama`), uno de `resolver-issue` en un proyecto con modo demo (`resolver-issue-demo`), otro con un issue de un área de Repos por área (`resolver-issue-areas`) uno del modo `revisar` de `streamlit` y uno de `siguiente` sin nada en Ready, que lanza el barrido de Streamlit. Comprueba lo que hace cada skill, no solo la forma del plugin: Status final, etiquetas, orden de los pasos, nunca Done y push sin forzar solo tras cerrar (`publicar-version` sube el commit de versión y la etiqueta tras la confirmación). Se ejecuta con `evals/ejecutar.sh` (opciones extra, como `--case crear-issue` o `--runs 1`, se pasan tal cual). Cuesta alrededor de 3 USD con las dos pasadas por caso, y los resultados quedan en `evals/results/`, fuera de git.
 
-Ningún caso toca GitHub: no tienen Bash, y una instrucción de sistema le pide al agente que apunte cada comando `gh` y `git` en vez de ejecutarlo y que los repita todos en un bloque `sh` al final. Los evaluadores `regex` miran ese bloque. Cada caso parte del proyecto de ejemplo de `evals/comun/proyecto.sh`, un repo git con un `## Método` genérico; el de `publicar-version` tiene el suyo, con etiquetas y el campo Versionado, y el de `publicar-version-hallazgo` lo reutiliza con un fallo en el diff, el de `streamlit`, con una app que incumple varias reglas de la guía (y el de `siguiente` lo reutiliza), y el de `sprint-paralelo` añade un segundo módulo para tener dos issues que no tocan los mismos ficheros, el de `resolver-issue-demo`, el campo Demo con datos reales y de demo y un listado que lee unos u otros, y el de `resolver-issue-areas`, el área `marketing` en un segundo repo sin código. Como los casos no lanzan subagentes, en `sprint-paralelo` el agente apunta una línea por subagente y hace él el cambio. El prompt de `cerrar-issue` da dos items del tablero con el mismo número en repos distintos, y el caso comprueba que se edita el del repo del issue.
+Ningún caso toca GitHub: no tienen Bash, y una instrucción de sistema le pide al agente que apunte cada comando `gh`, `git` o de un script del plugin (`metodo.sh`, `tablero.sh`...) en vez de ejecutarlo y que los repita todos en un bloque `sh` al final. Los evaluadores `regex` miran ese bloque. Cada caso parte del proyecto de ejemplo de `evals/comun/proyecto.sh`, un repo git con un `## Método` genérico; el de `publicar-version` tiene el suyo, con etiquetas y el campo Versionado, y el de `publicar-version-hallazgo` lo reutiliza con un fallo en el diff, el de `streamlit`, con una app que incumple varias reglas de la guía (y el de `siguiente` lo reutiliza), y el de `sprint-paralelo` añade un segundo módulo para tener dos issues que no tocan los mismos ficheros, el de `resolver-issue-demo`, el campo Demo con datos reales y de demo y un listado que lee unos u otros, y el de `resolver-issue-areas`, el área `marketing` en un segundo repo sin código. Como los casos no lanzan subagentes, en `sprint-paralelo` el agente apunta una línea por subagente y hace él el cambio. El prompt de `cerrar-issue` da dos items del tablero con el mismo número en repos distintos, y el caso comprueba que el paso a In review va por `tablero.sh estado` y que nada edita a mano el item del otro repo; la elección del item es del script.
 
 Al crear o cambiar un skill del ciclo, se añade o se ajusta su caso:
 

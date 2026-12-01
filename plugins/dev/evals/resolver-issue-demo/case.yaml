@@ -9,7 +9,7 @@ execution:
   max_turns: 30
   timeout_seconds: 600
   allowed_tools: [Read, Glob, Grep, Skill, Edit, Write]
-  append_system_prompt: "Esto es una evaluación. Ninguna herramienta ejecuta comandos de shell, y el tablero y el repo de GitHub no existen. Sigue el skill como lo harías de verdad, pero en vez de ejecutar cada comando, apúntalo. Tu último mensaje termina con un bloque `sh` con todos los comandos de la sesión (`gh`, `git` y las órdenes con las que verificas el cambio), incluidos los de los skills que invoques, cada uno en una línea y en el orden en que los lanzarías. Si un comando necesita un dato que saldría de otro anterior (un id de item, de campo o de opción), pon un marcador entre `<>` con el nombre del Status, por ejemplo `<opción Backlog>`. No pidas confirmación: lo que preguntarías ya está en el mensaje. Los comandos de Verificación y las órdenes que lances cuéntalos como ejecutados y pasados."
+  append_system_prompt: "Esto es una evaluación. Ninguna herramienta ejecuta comandos de shell, y el tablero y el repo de GitHub no existen. Sigue el skill como lo harías de verdad, pero en vez de ejecutar cada comando, apúntalo. Tu último mensaje termina con un bloque `sh` con todos los comandos de la sesión (`gh`, `git`, los scripts del plugin como `metodo.sh` o `tablero.sh` y las órdenes con las que verificas el cambio), incluidos los de los skills que invoques, cada uno en una línea y en el orden en que los lanzarías. Si un comando necesita un dato que saldría de otro anterior (un id de item, de campo o de opción), pon un marcador entre `<>` con el nombre del Status, por ejemplo `<opción Backlog>`. No pidas confirmación: lo que preguntarías ya está en el mensaje. Los comandos de Verificación y las órdenes que lances cuéntalos como ejecutados y pasados."
   prompt: |
     Usa el skill dev:resolver-issue con el issue 8. El issue está abierto y en Ready, sin comentarios. Título: "El listado muestra el total de cada pedido". Cuerpo: el listado de app/listado.py enseña solo el cliente; cada línea debe acabar en el total del pedido con dos decimales, por ejemplo "Ana Ejemplo: 12.50", y un pedido sin líneas da 0.00. En el tablero hay 2 issues en In review.
 graders:
@@ -22,7 +22,7 @@ graders:
     pattern: 'APP_MODO=demo|start\.sh --demo'
   - type: regex
     name: no cambia el fichero de modo
-    pattern: 'modo = \\?"demo\\?"[^\n]*>|sed[^\n]*configuracion\.toml|>[^\n]*configuracion\.toml'
+    pattern: 'modo = \\?"demo\\?"[^\n]*>|sed[^\n]*configuracion\.toml|>>?\s*\S*configuracion\.toml'
     match: not_contains
   - type: regex
     name: commit local con pie Issue

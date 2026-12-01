@@ -19,26 +19,25 @@ carpeta=${1:?uso: sin-subir.sh <carpeta del proyecto>}
 claude_md="$carpeta/CLAUDE.md"
 [ -f "$claude_md" ] || { echo "No existe $claude_md" >&2; exit 1; }
 
-# Carpeta del código de un proyecto: la del campo Repo de su `## Método`, o la propia carpeta.
+scripts=$(dirname "$0")
+repos=$("$scripts/metodo.sh" repos "$carpeta") || exit 1
+
+# Carpeta del código de un repo relacionado: la de su campo Repo, si tiene `## Método`, o la suya.
 codigo_de() {
-	local linea
-	linea=$(sed -n '/^## Método/,/^## /p' "$1/CLAUDE.md" 2>/dev/null | grep -m1 '^- Repo:')
-	if [ -n "$linea" ]; then
-		printf '%s/%s' "$1" "$(printf '%s' "$linea" | sed -n 's/.* en `\([^`]*\)`.*/\1/p' | sed 's#/$##')"
+	if [ -f "$1/CLAUDE.md" ] && grep -q '^## Método' "$1/CLAUDE.md"; then
+		"$scripts/metodo.sh" repos "$1" | head -1 | cut -f3
 	else
 		printf '%s' "$1"
 	fi
 }
 
-carpetas=("$(codigo_de "$carpeta")")
+carpetas=("$(printf '%s\n' "$repos" | head -1 | cut -f3)")
 while IFS= read -r rel; do
 	[ -n "$rel" ] && carpetas+=("$(codigo_de "$carpeta/$rel")")
-done < <(sed -n '/^## Método/,/^## /p' "$claude_md" | grep -m1 '^- Repos relacionados:' | grep -o '`[^`]*`' | tr -d '`')
-
-while IFS= read -r rel; do
-	[ -n "$rel" ] && carpetas+=("$carpeta/${rel%/}")
-done < <(sed -n '/^## Método/,/^## /p' "$claude_md" | awk '/^- Repos por área:/ { f = 1; next } f && /^- / { exit } f && /^[[:space:]]+- / { print }' |
-	sed -n 's/.* en `\([^`]*\)`.*/\1/p')
+done < <("$scripts/metodo.sh" campo 'Repos relacionados' "$carpeta" 2>/dev/null | grep -o '`[^`]*`' | tr -d '`')
+while IFS= read -r d; do
+	[ -n "$d" ] && carpetas+=("$d")
+done < <(printf '%s\n' "$repos" | tail -n +2 | cut -f3)
 # Dos áreas, o un área y Repo, pueden compartir carpeta: cada una se mira una vez. Sin mapfile
 # ni realpath -m, que el bash 3.2 y el sistema de macOS no traen.
 unicas=()

@@ -109,9 +109,10 @@ Solo cuando el issue cambia lo que se ve (el proyecto dice en qué carpetas).
 
 ### C4. Implementación — **In progress**
 
-- **Documento**: el código y los tests, más el comentario de plan que `/dev:resolver-issue` y `/dev:sprint` dejan en el issue al empezar.
+- **Documento**: el código y los tests, más el comentario de plan que `/dev:resolver-issue` y `/dev:sprint` dejan en el issue al empezar, salvo en la vía corta.
+- **Vía según el Size** del issue en el tablero: **corta** con XS o S que no necesita C2 ni C3, sin comentario de plan (lo cubre el de cierre) y con prueba manual solo si el cambio se ve; **larga** con L o XL, o si necesita C2, con el diseño y la implementación en el modelo mayor; **normal** en el resto y sin Size, con el ciclo completo.
 - **Resultado**: commit local con pie `Issue: #NN` y la Verificación de `## Método` en verde.
-- **Criterio**: un bug se arregla en su causa. Si un componente reacciona a algo que no le corresponde, se corta lo que lo acopla con el otro, para que cada uno atienda solo sus eventos. Ocultar, retrasar o dejar detrás de un clic algo que el usuario ya ve es un recorte, no un arreglo: solo se propone como compromiso, preguntando.
+- **Criterio**: un bug se arregla en su causa, y la causa se demuestra antes con un test que falla por ella; el arreglo lo pone en verde. Si el fallo no se puede reproducir en un test, el comentario de cierre dice por qué. Si un componente reacciona a algo que no le corresponde, se corta lo que lo acopla con el otro, para que cada uno atienda solo sus eventos. Ocultar, retrasar o dejar detrás de un clic algo que el usuario ya ve es un recorte, no un arreglo: solo se propone como compromiso, preguntando.
 - **Columna**: **In progress**.
 - **Skills**: `/dev:sprint` · `/dev:resolver-issue` · `/dev:resolver-retoques` para los retoques anotados, uno a uno.
 
@@ -120,7 +121,7 @@ Solo cuando el issue cambia lo que se ve (el proyecto dice en qué carpetas).
 - **Documento**: comentario de verificación en el issue (lo escribe `/dev:cerrar-issue`).
 - **Índice**:
 	- Tests y comandos de Verificación ejecutados, y las Verificaciones extra que tocaban.
-	- Prueba manual en la app arrancada (navegador, panel, CLI), no solo lectura de código; en modo demo si el proyecto tiene el campo Demo ([modo demo](README.md#modo-demo)). Un servidor de prueba se arranca con `run_in_background` del tool Bash, en un puerto propio: `nohup`, `disown` o `setsid` no sobreviven entre llamadas. Se para por ese puerto (`fuser -k <puerto>/tcp`), nunca con un patrón amplio como `pkill -f "streamlit run"`, que tumba también las apps que el usuario tiene en marcha.
+	- Prueba manual en la app arrancada (navegador, panel, CLI), no solo lectura de código; en la vía corta de C4, solo si el cambio se ve; en modo demo si el proyecto tiene el campo Demo ([modo demo](README.md#modo-demo)). Un servidor de prueba se arranca con `run_in_background` del tool Bash, en un puerto propio: `nohup`, `disown` o `setsid` no sobreviven entre llamadas. Se para por ese puerto (`fuser -k <puerto>/tcp`), nunca con un patrón amplio como `pkill -f "streamlit run"`, que tumba también las apps que el usuario tiene en marcha.
 	- Variantes probadas, no solo el escenario exacto del issue: datos de forma distinta (una cita corta y una de varias horas, un elemento y muchos), porque un cambio en una condición compartida rompe los casos vecinos que el issue no nombra.
 	- Capturas si el cambio es visual, de un navegador real (Playwright headless si no hay otro) a 390 px y en escritorio, y en horizontal si el móvil importa. Cubren los estados del componente (vacío y con contenido, abierto y cerrado), y se miran las imágenes, no solo que el comando termine: un layout que parece correcto leyendo el código puede no serlo, porque el framework impone CSS propio (Streamlit apila `st.columns` por debajo de cierto ancho).
 	- Con datos reales, en el issue solo totales y recuentos.

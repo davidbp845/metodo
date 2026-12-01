@@ -20,7 +20,8 @@
 #       repo sale como `-`: es el de `gh repo view` en la raíz, que aquí no se consulta.
 #   metodo.sh issue <número | owner/repo#número> [carpeta]
 #       Datos de un issue, `clave=valor` por línea: owner, tablero, limite, repo, area, carpeta,
-#       verificacion, item y status (estos dos, vacíos si no está en el tablero). Con un número
+#       verificacion, item, status y size (vacíos si no está en el tablero; size, también si el
+#       tablero no tiene el campo Size o el item no lo tiene puesto). Con un número
 #       suelto, el repo es el del item del tablero con ese número en un repo del proyecto; si hay
 #       más de uno, sale con error y pide owner/repo#número.
 #
@@ -144,7 +145,7 @@ minusculas() { printf '%s' "$1" | tr '[:upper:]' '[:lower:]'; }
 
 issue() {
 	local arg=$1 r=$2 sec=$3 t owner numero limite lista principal n fijo items candidatos cuantos
-	local repo item status etiquetas linea area carpeta verificacion
+	local repo item status size etiquetas linea area carpeta verificacion
 	t=$(tablero "$sec") || return 1
 	read -r owner numero limite <<<"$t"
 	lista=$(repos "$r" "$sec")
@@ -170,23 +171,25 @@ issue() {
 		return 1
 	}
 	# Items con ese número en un repo del proyecto (o en el dado): el tablero puede tener otros
-	# repos con los mismos números.
+	# repos con los mismos números. Campos separados por \x1f: con tabuladores, `read` juntaría
+	# los vacíos (un item sin Size ni etiquetas).
 	candidatos=$(printf '%s' "$items" | jq -r --argjson n "$n" \
 		--arg repos "$(if [ -n "$fijo" ]; then printf '%s' "$fijo"; else printf '%s\n' "$lista" | cut -f2; fi)" '
 		($repos | ascii_downcase | split("\n")) as $propios
 		| .items[] | select(.content.number == $n and ((.content.repository // "" | ascii_downcase) as $r | $propios | index($r)))
-		| [.content.repository, .id, (.status // ""), ((.labels // []) | join(","))] | @tsv')
+		| [.content.repository, .id, (.status // ""), (.size // ""), ((.labels // []) | join(","))]
+		| join("\u001f")')
 	cuantos=$(printf '%s' "$candidatos" | grep -c .)
 	if [ "$cuantos" -gt 1 ]; then
-		echo "El #$n está en el tablero en más de un repo del proyecto ($(printf '%s\n' "$candidatos" | cut -f1 | paste -sd, - | sed 's/,/, /g')): usa owner/repo#$n" >&2
+		echo "El #$n está en el tablero en más de un repo del proyecto ($(printf '%s\n' "$candidatos" | cut -d$'\x1f' -f1 | paste -sd, - | sed 's/,/, /g')): usa owner/repo#$n" >&2
 		return 1
 	fi
 	if [ "$cuantos" -eq 1 ]; then
-		IFS=$'\t' read -r repo item status etiquetas <<<"$candidatos"
+		IFS=$'\x1f' read -r repo item status size etiquetas <<<"$candidatos"
 	elif [ -n "$fijo" ]; then
-		repo=$fijo item='' status='' etiquetas=''
+		repo=$fijo item='' status='' size='' etiquetas=''
 	elif [ "$(printf '%s\n' "$lista" | cut -f2 | tr '[:upper:]' '[:lower:]' | sort -u | grep -c .)" -eq 1 ]; then
-		repo=$principal item='' status='' etiquetas=''
+		repo=$principal item='' status='' size='' etiquetas=''
 	else
 		echo "El #$n no está en el tablero $owner/$numero: usa owner/repo#$n" >&2
 		return 1
@@ -202,8 +205,8 @@ issue() {
 		END { if (!hallada) print (principal != "" ? principal : primera) }')
 	IFS=$'\t' read -r area _ carpeta verificacion <<<"$linea"
 	[ "$area" = - ] && area=''
-	printf 'owner=%s\ntablero=%s\nlimite=%s\nrepo=%s\narea=%s\ncarpeta=%s\nverificacion=%s\nitem=%s\nstatus=%s\n' \
-		"$owner" "$numero" "$limite" "$repo" "$area" "$carpeta" "$verificacion" "$item" "$status"
+	printf 'owner=%s\ntablero=%s\nlimite=%s\nrepo=%s\narea=%s\ncarpeta=%s\nverificacion=%s\nitem=%s\nstatus=%s\nsize=%s\n' \
+		"$owner" "$numero" "$limite" "$repo" "$area" "$carpeta" "$verificacion" "$item" "$status" "$size"
 }
 
 orden=${1:-}

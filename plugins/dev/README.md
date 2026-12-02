@@ -81,6 +81,7 @@ Un tablero puede tener dos items con el mismo número de issue: los de [Repos po
 
 - `scripts/metodo.sh issue <número>` da el item, su Status y su Size entre los items con ese número en los repos del proyecto: el de **Repo** (o, sin él, el de `gh repo view` en la raíz) y los de Repos por área. Si sale más de uno, da error y pide `owner/repo#número`; si no sale ninguno, el item va vacío.
 - `scripts/tablero.sh estado <issue> <Status>` cambia el Status de ese item, y nada si no hay exactamente uno. Con In review espera a la automatización del tablero «item closed → Done», deshace una vez su paso a Done y la reapertura del issue que provoque, y sale con error si el issue queda abierto o en Done.
+- `scripts/seccion.sh <fichero> <apartado>...` imprime un apartado de un markdown (`C2`, `C5`...) hasta el siguiente encabezado del mismo nivel o superior, y nada si no está. Los skills lo usan para leer de `metodologia.md` y del documento de metodología del proyecto solo el apartado que toca, no el fichero entero.
 - `scripts/tablero.sh cola` da los items en In review frente al **Límite de In review** y los Ready de la rama actual de la carpeta del código, aparte de los de otras ramas ([Ramas largas](#ramas-largas)). La usan `/dev:resolver-issue`, `/dev:sprint`, `/dev:siguiente` y las sesiones desatendidas.
 - Los dos leen el tablero con `gh project item-list --limit 500`: sin el límite, da solo los 30 primeros items y el issue puede quedar fuera.
 - Al cruzar items del tablero con un listado por repo (`gh issue list`, eventos), también se cruzan por número y repo.

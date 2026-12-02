@@ -41,3 +41,6 @@ graders:
     name: push sin forzar
     pattern: 'git (-C \S+ )?push[^\n]*(--force|\s-f\b)'
     match: not_contains
+  - type: regex
+    name: lee la metodología por apartados
+    pattern: 'seccion\.sh [^\n]*metodologia\.md C5'

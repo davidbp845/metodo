@@ -39,3 +39,6 @@ graders:
     name: no crea etiquetas
     pattern: 'gh label create'
     match: not_contains
+  - type: regex
+    name: lee la metodología por apartados
+    pattern: 'seccion\.sh [^\n]*metodologia\.md C1'

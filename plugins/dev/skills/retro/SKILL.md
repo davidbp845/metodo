@@ -10,21 +10,17 @@ Los scripts del plugin (`metodo.sh`, `tablero.sh`, `latido.sh`...) están en `${
 Es solo lectura salvo el paso 6. Lee antes la sección `## Método` del `CLAUDE.md` del proyecto (tablero, repos relacionados, retoques, metodología, documentación). La carpeta de las retros es `<Documentación>/C7-Cierre/retros/`, con la carpeta del campo **Documentación** (`doc/` si no lo tiene).
 
 1. **Ventana**: fecha de inicio a partir de la fecha de hoy que da el sistema, alineada a medianoche (`--since "AAAA-MM-DDT00:00:00"`). Si el argumento no tiene forma `Nd`/`Nw`, enseña el uso y termina.
-2. **Datos**, antes de interpretar nada:
-   - Commits del repo y de los repos relacionados: `git -C <repo> log --since ... --format='%h%x09%ad%x09%s' --date=short`, y `--name-only` para los ficheros. Rutas absolutas, nunca `cd` + lectura recursiva.
-   - Issues cerrados en la ventana (`gh issue list --state closed --search "closed:>=<inicio>" --json number,title,labels,closedAt,stateReason`) y abiertos (`created:>=<inicio>`).
-   - Reaperturas: `gh api repos/<owner>/<repo>/issues/events --paginate --jq '.[] | select(.event=="closed" or .event=="reopened") | {n: .issue.number, e: .event, at: .created_at}'`, y de ahí las `reopened` de la ventana. Una reapertura a menos de 2 minutos del cierre anterior del mismo issue no cuenta: es GitHub, que reabre el issue al sacar de Done el item que su automatización movió al cerrar (como `scripts/metricas.sh`).
-   - Items del tablero por Status (`gh project item-list <número> --owner <owner> --format json --limit 500`).
-   - Si `## Método` tiene tabla de Retoques: los comentarios `**Retoque:**` añadidos en la ventana a sus issues paraguas.
+2. **Datos**, antes de interpretar nada: `${CLAUDE_SKILL_DIR}/../../scripts/metricas.sh <carpeta del proyecto> <inicio AAAA-MM-DD> --detalle` (la misma medida que usa `/dev:retro-metodo`, con el detalle de esta retro). Da una línea JSON; un `null` es un dato que no se pudo obtener y se escribe "no disponible", nunca 0. Las reglas de medida (reaperturas sin las de menos de 2 minutos, repo compartido, Repos por área) viven en el script: no se recalculan aquí. Además:
+   - `cerrados_detalle`: issues completados con su etiqueta de área; `detalle.calientes`, `detalle.commits_repos` y `detalle.retoques`, como dice la cabecera del script.
    - La retro anterior más reciente en la carpeta de las retros, si existe.
-3. **Métricas**, en una tabla corta, cada fila con su dato real (si no se pudo obtener, "no disponible", nunca 0):
-   - Issues cerrados (completados vs wontfix) y abiertos; saldo neto del Backlog.
-   - Issues esperando en **In review** y antigüedad del más viejo (fecha de cierre del issue de cada item, cruzado por número y repo: [Item de un issue en el tablero](../../README.md#item-de-un-issue-en-el-tablero)): es la revisión del usuario, el cuello de botella típico.
-   - Reaperturas y commits `fix` que citan un issue cerrado antes de la ventana (señal de verificación insuficiente).
-   - Commits por tipo y por repo, y el issue con más commits `fix` (por su pie `Issue:`) y cuántos. Si `fix` supera el 50 %, señálalo, y di si sale sobre todo de ese issue: entonces es la cola de una funcionalidad, no un deterioro general.
-   - Puntos calientes: ficheros tocados 5+ veces.
-   - Commits sin pie `Issue: #NN` que no sean `docs`/`chore` (trabajo fuera del tablero).
-   - Retoques nuevos por zona, si hay tabla de Retoques, y si se repite el mismo tipo de retoque.
+3. **Métricas**, en una tabla corta, cada fila con su dato real del JSON:
+   - Issues cerrados (`cerrados`, `wontfix`) y abiertos; saldo neto del Backlog.
+   - Issues esperando en **In review** (`in_review`) y antigüedad del más viejo (`in_review_dias`): es la revisión del usuario, el cuello de botella típico.
+   - `reaperturas` y `fix_tardio` (commits `fix` que citan un issue cerrado antes de la ventana: señal de verificación insuficiente).
+   - Commits por tipo (`por_tipo`) y por repo (`detalle.commits_repos`), y `fix_max`, el issue con más commits `fix` y cuántos. Si `fix` supera el 50 % de `codigo`, señálalo, y di si sale sobre todo de ese issue: entonces es la cola de una funcionalidad, no un deterioro general.
+   - Puntos calientes (`detalle.calientes`: ficheros tocados 5+ veces).
+   - `sin_issue`: commits sin pie `Issue: #NN` que no son `docs`/`chore` (trabajo fuera del tablero). Con `compartido: true`, los de `repo_sin_tablero` son del repo y no de este proyecto.
+   - Retoques nuevos por zona (`detalle.retoques`, `null` si no hay tabla de Retoques) y si se repite el mismo tipo de retoque.
 4. **Comparación con la retro anterior**, si la hay: delta de las métricas comparables y, para cada una de sus mejoras, `hecha` / `parcial` / `pendiente` / `descartada` con la evidencia. Si es la primera, dilo en una línea.
    - Una mejora `hecha` se juzga por el dato que la motivó: si no se ha movido y ya ha pasado una ventana entera, propón quitar la regla o el paso que añadió (en el informe, como mejora que resta).
    - Una mejora `pendiente` no es deuda: si el patrón que la motivó no ha vuelto a salir, pasa a `descartada` y no se arrastra.

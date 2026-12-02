@@ -3,7 +3,7 @@
 # línea. Las usa /dev:retro-metodo para juntar todos los proyectos en una tabla; son las mismas
 # que mira /dev:retro en uno solo, en la forma que se puede sumar y comparar entre retros.
 #
-#   metricas.sh <carpeta del proyecto> <inicio AAAA-MM-DD>
+#   metricas.sh <carpeta del proyecto> <inicio AAAA-MM-DD> [--detalle]
 #
 # Lee del `## Método` el tablero y, si lo hay, el campo Repo (repo de GitHub y carpeta del
 # código). Con Repos por área, mide además cada repo de ese campo y suma (`repos_area` los nombra).
@@ -18,6 +18,14 @@
 # un tablero van en `repo_sin_tablero`, que es el mismo en todos los proyectos del repo y la retro
 # cuenta una vez. Un repo no compartido da `repo_sin_tablero: null` y sus commits son todos.
 #
+# Con `--detalle` (lo usa /dev:retro; /dev:retro-metodo no lo pide) el objeto lleva además
+# `cerrados_detalle` (los issues cerrados completados: `{n, repo, titulo, areas}`, con las
+# etiquetas de Etiquetas de área que tengan), y `detalle`: `calientes` (ficheros tocados 5 veces o
+# más en los repos del proyecto y los de Repos relacionados: `{repo, fichero, veces}`),
+# `commits_repos` (commits de cada una de esas carpetas, por nombre de carpeta) y `retoques`
+# (comentarios `**Retoque:**` de la ventana en el issue paraguas de cada zona de la tabla de
+# Retoques: `{zona, nuevos}`; null sin tabla o sin poder leer el paraguas).
+#
 # `coste`: tokens y minutos de las sesiones de Claude Code abiertas en la carpeta del proyecto, en
 # total y por issue (cómo se atribuyen, en coste.sh); null si la máquina no tiene esos registros.
 set -u
@@ -29,8 +37,10 @@ coste() {
 	printf '%s' "$c"
 }
 
-carpeta=${1:?uso: metricas.sh <carpeta> <inicio AAAA-MM-DD>}
-inicio=${2:?uso: metricas.sh <carpeta> <inicio AAAA-MM-DD>}
+carpeta=${1:?uso: metricas.sh <carpeta> <inicio AAAA-MM-DD> [--detalle]}
+inicio=${2:?uso: metricas.sh <carpeta> <inicio AAAA-MM-DD> [--detalle]}
+detalle_pedido=false
+[ "${3:-}" = --detalle ] && detalle_pedido=true
 claude_md="$carpeta/CLAUDE.md"
 [ -f "$claude_md" ] || { echo "No existe $claude_md" >&2; exit 1; }
 
@@ -50,12 +60,52 @@ else
 	[ "$repo" = - ] && repo=$(cd "$carpeta" && gh repo view --json nameWithOwner -q .nameWithOwner 2>/dev/null)
 fi
 
+# Detalle de la retro de un proyecto (`--detalle`): ficheros calientes, commits por carpeta y
+# retoques nuevos por zona, como objeto JSON. Los issues cerrados con su área van en cada pasada.
+detalle() {
+	local sec carpetas c n calientes='[]' commits_repos='{}' rel
+	sec=$("$scripts/metodo.sh" campo "Repos relacionados" "$carpeta" 2>/dev/null | grep -o '`[^`]*`' | tr -d '`')
+	carpetas=$(
+		printf '%s\n' "$repos" | cut -f3
+		for rel in $sec; do (cd "$carpeta" && cd "$rel" 2>/dev/null && pwd); done
+	)
+	while IFS= read -r c; do
+		[ -n "$c" ] && git -C "$c" rev-parse --git-dir >/dev/null 2>&1 || continue
+		n=$(git -C "$c" log --no-merges --since "${inicio}T00:00:00" --format=%h | grep -c .)
+		commits_repos=$(jq -c --arg k "$(basename "$c")" --argjson n "$n" '. + {($k): $n}' <<<"$commits_repos")
+		calientes=$(git -C "$c" log --no-merges --since "${inicio}T00:00:00" --name-only --format= | grep . | sort | uniq -c |
+			jq -R -s -c --arg r "$(basename "$c")" --argjson ya "$calientes" '$ya + [split("\n")[] | select(length > 0)
+				| capture("^ *(?<veces>[0-9]+) (?<fichero>.*)$") | select(.veces | tonumber >= 5)
+				| {repo: $r, fichero, veces: (.veces | tonumber)}]')
+	done < <(printf '%s\n' "$carpetas" | awk '!v[$0]++')
+	calientes=$(jq -c 'sort_by(-.veces, .fichero)' <<<"$calientes")
+	jq -n -c --argjson calientes "$calientes" --argjson commits_repos "$commits_repos" --argjson retoques "$(retoques)" \
+		'{calientes: $calientes, commits_repos: $commits_repos, retoques: $retoques}'
+}
+
+# Retoques nuevos por zona: filas de la tabla de Retoques de `## Método` (`| Zona | "Paraguas" | ...`).
+retoques() {
+	local filas zona titulo n total='[]' repo_r
+	filas=$(tr -d '\r' <"$claude_md" | awk '/^## Método/ { p = 1; next } /^## / { p = 0 } p && /^\| *Zona *\|/ { t = 1; next } t && /^\|[ -|]*$/ { next } t && /^\|/ { print; next } { t = 0 }' |
+		awk -F'|' '{ gsub(/^ +| +$/, "", $2); gsub(/^ +| +$/, "", $3); gsub(/"/, "", $3); print $2 "\t" $3 }')
+	[ -n "$filas" ] || { printf null; return; }
+	repo_r=$(printf '%s\n' "$repos" | head -1 | cut -f2)
+	[ "$repo_r" = - ] && repo_r=$repo
+	while IFS=$'\t' read -r zona titulo; do
+		n=$(gh issue list -R "$repo_r" --state all --search "\"$titulo\" in:title" --json number,title -q "[.[] | select(.title == \"$titulo\")][0].number // empty" 2>/dev/null)
+		[ -n "$n" ] || { printf null; return; }
+		total=$(gh api --paginate "repos/$repo_r/issues/$n/comments?since=${inicio}T00:00:00Z&per_page=100" --jq '.[] | select(.body | startswith("**Retoque:**")) | select(.created_at >= "'"${inicio}"'T00:00:00Z") | 1' 2>/dev/null |
+			jq -s -c --arg z "$zona" --argjson ya "$total" '$ya + [{zona: $z, nuevos: length}]') || { printf null; return; }
+	done <<<"$filas"
+	printf '%s' "$total"
+}
+
 # Con Repos por área, cada repo se mide en una pasada propia (METRICAS_PAR = `repo<TAB>carpeta`) y
 # se suman: los issues y commits de cada repo son distintos, el tablero es el mismo.
 if [ -n "$areas" ] && [ -z "${METRICAS_PAR+x}" ]; then
 	{ printf '%s\t%s\n' "$repo" "$codigo"; printf '%s\n' "$areas" | cut -f2,3; } |
 		awk -F'\t' 'NF == 2 && $1 != "" && !visto[$1]++' | while IFS= read -r par; do
-		METRICAS_PAR=$par bash "$0" "$carpeta" "$inicio"
+		METRICAS_PAR=$par bash "$0" "$carpeta" "$inicio" ${3:-}
 	done | jq -s -c '
 		def suma(f): if any(.[]; f == null) then null else (map(f) | add) end;
 		.[0] + {
@@ -66,7 +116,9 @@ if [ -n "$areas" ] && [ -z "${METRICAS_PAR+x}" ]; then
 			por_tipo: (if any(.[]; .por_tipo == null) then null else (map(.por_tipo | to_entries) | add | group_by(.key) | map({(.[0].key): (map(.value) | add)}) | add // {}) end),
 			fix_max: ([.[].fix_max | select(. != null)] | sort_by(-.fix, .issue) | .[0]),
 			repo_sin_tablero: .[0].repo_sin_tablero
-		}' | jq -c --argjson coste "$(coste)" '. + {coste: $coste}'
+		} + (if .[0].cerrados_detalle then {cerrados_detalle: (map(.cerrados_detalle) | add)} else {} end)' |
+		jq -c --argjson coste "$(coste)" --argjson detalle "$(if $detalle_pedido; then detalle; else echo null; fi)" \
+			'. + {coste: $coste} + (if $detalle == null then {} else {detalle: $detalle} end)'
 	exit
 fi
 
@@ -97,7 +149,7 @@ tableros_de() {
 issues=null
 if [ -n "$repo" ]; then
 	issues=$(gh api --paginate "repos/$repo/issues?state=all&since=${inicio}T00:00:00Z&per_page=100" \
-		--jq '.[] | select(.pull_request | not) | {n: .number, creado: .created_at, cerrado: .closed_at, motivo: .state_reason}' \
+		--jq '.[] | select(.pull_request | not) | {n: .number, titulo: .title, etiquetas: [.labels[].name], creado: .created_at, cerrado: .closed_at, motivo: .state_reason}' \
 		2>/dev/null | jq -s . 2>/dev/null) || issues=null
 	[ -n "$issues" ] || issues=null
 fi
@@ -205,9 +257,13 @@ if [ "$commits" != null ] && [ "$compartido" = true ]; then
 			| .de = (if .tableros == [] then "repo" elif (.tableros | index($p)) then "propio" else "otro" end))')
 fi
 
+etiquetas_area=$("$scripts/metodo.sh" campo "Etiquetas de área" "$carpeta" 2>/dev/null | grep -o '`[^`]*`' | tr -d '`' | jq -R -s -c 'split("\n") | map(select(length > 0))')
+[ -n "$etiquetas_area" ] || etiquetas_area='[]'
+
 jq -n -c \
 	--arg proyecto "$(basename "$carpeta")" --arg repo "$repo" --arg inicio "${inicio}T00:00:00Z" \
 	--argjson issues "$issues" --argjson todos "$commits" --argjson tablero "$tablero_json" --argjson compartido "$compartido" \
+	--argjson detalle_pedido "$detalle_pedido" --argjson areas "$etiquetas_area" \
 	--argjson reaperturas "$(nulo "$reaperturas")" --argjson tardios "$tardios" --argjson in_review_dias "$(nulo "$in_review_dias")" '
 	def cerrados_en_ventana: [$issues[] | select(.cerrado != null and .cerrado >= $inicio)];
 	# Métricas de un conjunto de commits: las del proyecto y, si el repo es compartido, las del repo sin tablero.
@@ -240,6 +296,9 @@ jq -n -c \
 		compartido: $compartido
 	}
 	+ (if $compartido then (commits_de("propio") | de_commits) else ($todos | de_commits) end)
-	+ {repo_sin_tablero: (if $compartido and $todos != null then (commits_de("repo") | de_commits) else null end)}' |
+	+ {repo_sin_tablero: (if $compartido and $todos != null then (commits_de("repo") | de_commits) else null end)}
+	+ (if $detalle_pedido then {cerrados_detalle: (if $issues == null then null else
+		[cerrados_en_ventana[] | select(.motivo != "not_planned") | {n, repo: $repo, titulo, areas: (.etiquetas | map(select(. as $e | $areas | index($e))))}] end)} else {} end)' |
 	if [ -n "${METRICAS_PAR+x}" ]; then cat
-	else jq -c --argjson coste "$(coste)" '. + {coste: $coste}'; fi
+	else jq -c --argjson coste "$(coste)" --argjson detalle "$(if $detalle_pedido; then detalle; else echo null; fi)" \
+		'. + {coste: $coste} + (if $detalle == null then {} else {detalle: $detalle} end)'; fi

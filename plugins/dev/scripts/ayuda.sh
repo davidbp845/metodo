@@ -42,7 +42,9 @@ bloque() {  # bloque <título> y, por stdin, líneas "nombre<TAB>fichero"
     [ -f "$f" ] && printf '%s\t%s\n' "$(basename "$f" .md)" "$f"
   done
   for f in "$proyecto"/.claude/skills/*/SKILL.md; do
-    [ -f "$f" ] && printf '%s\t%s\n' "$(campo "$f" name || basename "$(dirname "$f")")" "$f"
+    [ -f "$f" ] || continue
+    n=$(campo "$f" name); [ -n "$n" ] || n=$(basename "$(dirname "$f")")
+    printf '%s\t%s\n' "$n" "$f"
   done
 } | bloque "Proyecto"
 

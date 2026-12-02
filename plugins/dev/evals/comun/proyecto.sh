@@ -13,7 +13,6 @@ Proyecto de ejemplo: una app web pequeña.
 - Tablero: proyecto GitHub "Ejemplo" (owner `ejemplo`, número `1`)
 - Verificación: `venv/bin/pytest`
 - Metodología: `doc/metodologia.md`
-- Metodología: `doc/metodologia.md`
 - Etiquetas de área: `frontend`, `datos`
 - Límite de In review: 10
 MD

@@ -85,7 +85,7 @@ detalle() {
 
 # Retoques nuevos por zona: filas de la tabla de Retoques de `## Método` (`| Zona | "Paraguas" | ...`).
 retoques() {
-	local filas zona titulo n total='[]' repo_r
+	local filas zona titulo n com total='[]' repo_r
 	filas=$(tr -d '\r' <"$claude_md" | awk '/^## Método/ { p = 1; next } /^## / { p = 0 } p && /^\| *Zona *\|/ { t = 1; next } t && /^\|[ -|]*$/ { next } t && /^\|/ { print; next } { t = 0 }' |
 		awk -F'|' '{ gsub(/^ +| +$/, "", $2); gsub(/^ +| +$/, "", $3); gsub(/"/, "", $3); print $2 "\t" $3 }')
 	[ -n "$filas" ] || { printf null; return; }
@@ -94,8 +94,9 @@ retoques() {
 	while IFS=$'\t' read -r zona titulo; do
 		n=$(gh issue list -R "$repo_r" --state all --search "\"$titulo\" in:title" --json number,title -q "[.[] | select(.title == \"$titulo\")][0].number // empty" 2>/dev/null)
 		[ -n "$n" ] || { printf null; return; }
-		total=$(gh api --paginate "repos/$repo_r/issues/$n/comments?since=${inicio}T00:00:00Z&per_page=100" --jq '.[] | select(.body | startswith("**Retoque:**")) | select(.created_at >= "'"${inicio}"'T00:00:00Z") | 1' 2>/dev/null |
-			jq -s -c --arg z "$zona" --argjson ya "$total" '$ya + [{zona: $z, nuevos: length}]') || { printf null; return; }
+		com=$(gh api --paginate "repos/$repo_r/issues/$n/comments?since=${inicio}T00:00:00Z&per_page=100" \
+			--jq '.[] | select(.body | startswith("**Retoque:**")) | select(.created_at >= "'"${inicio}"'T00:00:00Z") | 1' 2>/dev/null) || { printf null; return; }
+		total=$(printf '%s' "$com" | jq -s -c --arg z "$zona" --argjson ya "$total" '$ya + [{zona: $z, nuevos: length}]')
 	done <<<"$filas"
 	printf '%s' "$total"
 }

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Instala la configuración global del método en esta máquina: CLAUDE.md, settings.json
 # y hooks de usuario en el directorio de configuración de Claude Code, los comandos de
-# maquina/bin en ~/.local/bin y el plugin dev@metodo.
+# maquina/bin (y los "bin" de metodo-maquina.json) en ~/.local/bin y el plugin dev@metodo.
 # Funciona en Linux, en macOS (con su bash 3.2) y en Git Bash (Windows). Uso en maquina/README.md.
 set -euo pipefail
 
@@ -19,11 +19,13 @@ Uso: maquina/instalar.sh [--comprobar | --sobrescribir] [--desatendido]
 Directorio de configuración: $CLAUDE_CONFIG_DIR, o ~/.claude si no está definido.
 Reglas propias de esta máquina: <config>/metodo-maquina.json (opcional), con la forma
 {"carpetas": [...], "permissions": {"allow": [...], "deny": [...], "ask": [...], "additionalDirectories": [...]},
- "mcpServers": {...}}.
+ "mcpServers": {...}, "bin": {"<comando>": "<script>"}}.
 "carpetas" son las carpetas de proyectos dentro de la de datos (sin ella, la carpeta de datos
 entera): cada una se puede editar y es directorio de trabajo. Las listas de "permissions" se
 añaden al final de las de la plantilla. "mcpServers", con la forma de un .mcp.json y rutas
-absolutas, se registran a nivel de usuario (claude mcp add-json --scope user).
+absolutas, se registran a nivel de usuario (claude mcp add-json --scope user). "bin" añade
+a ~/.local/bin un lanzador por comando, como los de maquina/bin, hacia un script de un proyecto
+(ruta relativa a la carpeta de datos, o absoluta).
 EOF
 }
 
@@ -119,10 +121,22 @@ for h in "$aqui"/hooks/*; do
 done
 # Comandos de maquina/bin: en ~/.local/bin va un lanzador, no una copia, para que un pull de
 # Metodo los actualice sin reinstalar.
-for b in "$aqui"/bin/*; do
-  printf '#!/usr/bin/env bash\nexec "%s" "$@"\n' "$b" > "$tmp/bin-$(basename "$b")"
-  destinos+=("bin-$(basename "$b"):$HOME/.local/bin/$(basename "$b")")
-done
+lanzador() { printf '#!/usr/bin/env bash\nexec "%s" "$@"\n' "$2" > "$tmp/bin-$1"; destinos+=("bin-$1:$HOME/.local/bin/$1"); }
+for b in "$aqui"/bin/*; do lanzador "$(basename "$b")" "$b"; done
+# Los "bin" de metodo-maquina.json son comandos de un proyecto que solo sirven en esta máquina
+# (un servicio que solo existe aquí): el script sigue en su proyecto y aquí solo va el lanzador.
+if [ -f "$extra" ]; then
+  while IFS=$'\t' read -r nombre ruta; do
+    case "$ruta" in /*|[A-Za-z]:*) ;; *) ruta="$data/$ruta" ;; esac
+    if [ -e "$aqui/bin/$nombre" ]; then
+      echo "Aviso: el comando $nombre de metodo-maquina.json ya existe en maquina/bin; no se instala." >&2
+    elif [ ! -x "$ruta" ]; then
+      echo "Aviso: el comando $nombre apunta a $ruta, que no existe o no es ejecutable; no se instala." >&2
+    else
+      lanzador "$nombre" "$ruta"
+    fi
+  done < <(jq -r '.bin // {} | to_entries[] | "\(.key)\t\(.value)"' "$extra")
+fi
 
 sistema=$(uname -s)
 agente="$HOME/Library/LaunchAgents/metodo-desatendido.plist"

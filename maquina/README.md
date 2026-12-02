@@ -75,13 +75,15 @@ Lo que solo tiene sentido en una máquina (por ejemplo, bloquear una partición 
 {
   "carpetas": ["Apps", "Cursos"],
   "permissions": { "deny": ["Read(//ruta/privada/**)", "Edit(//ruta/privada/**)"] },
-  "mcpServers": { "correo": { "command": "/ruta/datos/Apps/correo/mcp.sh" } }
+  "mcpServers": { "correo": { "command": "/ruta/datos/Apps/correo/mcp.sh" } },
+  "bin": { "reiniciar-panel": "Apps/panel/reiniciar.sh" }
 }
 ```
 
 - `carpetas`: las carpetas de proyectos dentro de la carpeta de datos. Cada una se puede editar sin preguntar y es directorio de trabajo, y la política de operación autónoma del `CLAUDE.md` global se aplica a sus proyectos. Sin ella, cuenta la carpeta de datos entera.
 - `permissions`: sus listas se añaden al final de las de la plantilla.
 - `mcpServers`: servidores MCP de un proyecto que se quieren en cualquier sesión, no solo en la carpeta de su proyecto. Tienen la forma de su `.mcp.json`, con rutas absolutas, y el script los registra a nivel de usuario (`claude mcp add-json --scope user`, que los guarda en `~/.claude.json`); `--comprobar` y `--sobrescribir` los tratan como a los ficheros. Sus permisos (qué herramientas se usan sin preguntar y cuáles piden confirmación) van en `permissions`, copiados del `.claude/settings.json` del proyecto: fuera de su carpeta, ese fichero no se carga. El `CLAUDE.md` global hace que la sesión lea el `CLAUDE.md` del proyecto antes de usar sus herramientas. Cuándo conviene: [`doc/piezas.md`](../doc/piezas.md).
+- `bin`: comandos de terminal de un proyecto que solo sirven en esa máquina, como reiniciar un servicio de systemd que solo existe allí. Cada uno es un nombre y la ruta de su script, relativa a la carpeta de datos o absoluta. El script se queda en su proyecto y el instalador deja en `~/.local/bin` un lanzador, como los de `bin/`. Si el script no existe o no es ejecutable, o el nombre ya es el de un comando de `bin/`, avisa y no lo instala.
 
 ## Cambiar la configuración
 

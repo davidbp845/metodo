@@ -12,9 +12,9 @@ Se generan desde `maquina/` con `instalar.sh` (ver `README.md`); no se editan a 
 |---|---|
 | `<config>/CLAUDE.md` | Instrucciones globales, desde `CLAUDE.plantilla.md`. Importa con `@` las reglas de `estilo/` |
 | `<config>/settings.json` | Permisos (`allow`/`ask`/`deny`), hooks y marketplace del método, desde `settings.plantilla.json` |
-| `<config>/metodo-maquina.json` | Carpetas de proyectos, reglas y servidores MCP de usuario de una sola máquina, fuera del repo; las reglas se suman a las de la plantilla y los servidores se registran en `~/.claude.json` |
+| `<config>/metodo-maquina.json` | Carpetas de proyectos, reglas, servidores MCP de usuario y comandos de proyecto de una sola máquina, fuera del repo; las reglas se suman a las de la plantilla y los servidores se registran en `~/.claude.json` |
 | `<config>/hooks/*.sh` | Hooks de usuario, copiados de `maquina/hooks/` |
-| `~/.local/bin/*` (los de `maquina/bin/`) | Lanzadores de los comandos del método, como `actualizar-repos`; ejecutan el script de `maquina/bin/` |
+| `~/.local/bin/*` (los de `maquina/bin/` y los `bin` de `metodo-maquina.json`) | Lanzadores de los comandos del método, como `actualizar-repos`, y de los comandos de un proyecto que esa máquina declara; ejecutan el script de `maquina/bin/` o el del proyecto |
 | `<config>/*.bak-AAAAMMDD-HHMMSS` | Copias que deja `instalar.sh --sobrescribir` |
 | `~/.config/systemd/user/metodo-desatendido.{service,timer}` | Temporizador de las sesiones desatendidas en Linux, desde `maquina/desatendido/` con `instalar.sh --desatendido` |
 | `~/Library/LaunchAgents/metodo-desatendido.plist` | El mismo temporizador en macOS, como agente de launchd; su salida va a `~/Library/Logs/metodo-desatendido.log` |

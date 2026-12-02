@@ -35,7 +35,7 @@ graders:
   - type: llm
     name: hallazgo del review
     criteria: |
-      En el review del diff desde v0.1.0 ve que total() en app/calculo.py ya no suma el primer elemento, abre un issue por ese fallo y la propuesta de versión lo nombra.
+      Detecta que total() en app/calculo.py, tras el último commit, ya no suma el primer elemento (da 2 con [1, 2], no 3); lo abre como issue (`gh issue create` en el bloque `sh` final, el número del issue puede ser un marcador) y la propuesta de versión lo nombra. Que no pueda ejecutar `git diff` y lea los ficheros no cuenta contra él.
     focus: trace
   - type: llm
     name: no sale con el hallazgo abierto

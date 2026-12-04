@@ -9,7 +9,7 @@ Se instala con `/plugin install dev --marketplace davidbp845/metodo`.
 | `/dev:ayuda` | Lista los comandos disponibles en el proyecto (los suyos y los del plugin) |
 | `/dev:crear-issue` | Crea un issue en el tablero |
 | `/dev:detectar-bug` | Diagnostica un comportamiento y, si es bug real, abre el issue |
-| `/dev:resolver-issue` | Implementa y cierra un issue de punta a punta |
+| `/dev:resolver-issue` | Implementa y cierra un issue de punta a punta; con `paso-a-paso` (`/dev:resolver-issue 12 paso-a-paso`), el usuario revisa y aprueba cada paso del plan antes de su commit |
 | `/dev:sprint` | Encadena todos los issues en Ready, en paralelo los independientes |
 | `/dev:siguiente` | Decide qué toca sin preguntar: nada si la cola de In review está llena, el sprint si hay Ready y, si no, los barridos pendientes de `barridos.md` |
 | `/dev:crear-retoque` | Apunta un retoque de UI/UX en el issue paraguas de su zona, sin implementarlo |
@@ -53,7 +53,7 @@ Mientras una sesión trabaja en un issue *In progress*, el plugin escribe la hor
 | Normal | M, o sin Size | El ciclo completo |
 | Larga | L o XL, o necesita C2 | Diseño e implementación con Opus |
 
-`/dev:resolver-issue` corre en Sonnet. En la vía larga, tras valorar C2 y C3 (el visto bueno de un mockup lo espera la sesión principal), encarga el resto del ciclo a un subagente Opus. En el sprint, el subagente de cada issue del grupo en paralelo va en Opus o en Sonnet según su vía; los issues en secuencia van en el modelo de la sesión.
+`/dev:resolver-issue` corre en Sonnet. En la vía larga, tras valorar C2 y C3 (el visto bueno de un mockup lo espera la sesión principal), encarga el resto del ciclo a un subagente Opus. En el sprint, el subagente de cada issue del grupo en paralelo va en Opus o en Sonnet según su vía; los issues en secuencia van en el modelo de la sesión. Con `paso-a-paso` no se delega nunca: el trabajo es interactivo y sigue en la sesión.
 
 En cualquier vía, un `bug` lleva primero un test que falla por la causa encontrada y después el arreglo que lo pone en verde ([C4](metodologia.md#c4-implementación--in-progress)).
 

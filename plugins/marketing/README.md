@@ -12,6 +12,7 @@ Se instala con `/plugin install marketing --marketplace davidbp845/metodo`.
 
 | Script | Qué hace |
 |---|---|
+| `scripts/ads-descargas.mjs` | Baja las exportaciones de Google Ads y Search Console y las ordena en `<Carpeta>/datos/AAAA-MM-DD/`, manejando un Chromium abierto con `--remote-debugging-port` y la sesión iniciada. Solo lee la cuenta; sin dependencias (Node ≥ 22); `--help` da las opciones |
 | `scripts/umami-visitas.py` | Lista las visitas de Umami una a una (origen, `utm_term`, ciudad, páginas, eventos) y, con `--pagina` y `--profundidad`, cuenta hasta dónde baja cada una en la landing, por origen. Solo lectura y solo biblioteca estándar; `--help` da las opciones |
 
 ## Carpeta de datos

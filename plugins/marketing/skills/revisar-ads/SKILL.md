@@ -19,6 +19,8 @@ Ads pone siempre el mismo nombre a cada informe, y una descarga nueva pisa a la 
 
 Mueve con `mv -n` los ficheros sueltos de la raíz de la Carpeta a la carpeta que les toca según la segunda línea (el rango) y la fecha de modificación. Si dos informes del mismo día y de la misma carpeta tienen rangos distintos, añade el rango al nombre (`Informe de términos de búsqueda (12-15 nov).csv`). Nunca borres una exportación: un duplicado `(1)` o `(2)` idéntico se deja donde está.
 
+Las descargas se pueden bajar con `<carpeta del plugin>/scripts/ads-descargas.mjs` (la carpeta del plugin está dos niveles por encima de la carpeta base de este skill), que ya las deja en su carpeta. Entra en la cuenta real de Ads desde el navegador del usuario: propónlo y ejecútalo solo si lo confirma. Necesita Chromium abierto con `--remote-debugging-port=9222` y una pestaña de Ads (y otra de Search Console si se pide). `--help` da las opciones; lo que no baja se pide como en el paso 3.
+
 ## 2. Convertir y fechar
 
 Copia al scratchpad, no a la Carpeta, la versión en UTF-8 de cada exportación:

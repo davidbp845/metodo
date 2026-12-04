@@ -16,6 +16,11 @@
 #       `otra_rama=<owner/repo>#<número> <título>` por cada uno de otra. En la rama
 #       principal (la de origin/HEAD; sin remoto, main o master) cuentan los Ready sin etiqueta
 #       `rama:*`; en otra, los que llevan `rama:<rama>`.
+#   tablero.sh lista <Status> [carpeta]
+#       Los items sin archivar del tablero en ese Status (sin distinguir mayúsculas), en el orden
+#       del tablero: una línea por item, separada por tabuladores:
+#       `<id del item> <owner/repo>#<número> <título>`, con `borrador` en vez de la referencia si
+#       no es un issue ni un PR.
 #
 # TABLERO_ESPERA: segundos que se espera a la automatización tras pasar a In review (5).
 # Vale para el bash 3.2 de macOS.
@@ -109,6 +114,22 @@ estado() {
 	echo "$repo#$n: In review"
 }
 
+# Referencia y título de un item, para jq.
+ref_jq='def ref: if .content.number then "\(.content.repository)#\(.content.number)" else "borrador" end;'
+
+lista() {
+	local status=$1 carpeta=$2 t owner numero items
+	t=$("$aqui/metodo.sh" tablero "$carpeta") || exit 1
+	read -r owner numero _ <<<"$t"
+	items=$(items_tablero "$owner" "$numero") || {
+		echo "No se pudo leer el tablero $owner/$numero" >&2
+		exit 1
+	}
+	printf '%s' "$items" | jq -r --arg s "$status" "$ref_jq"'
+		.items[] | select((.status // "" | ascii_downcase) == ($s | ascii_downcase))
+		| [.id, ref, .title // ""] | @tsv'
+}
+
 cola() {
 	local carpeta=$1 t owner numero limite codigo rama principal items
 	t=$("$aqui/metodo.sh" tablero "$carpeta") || exit 1
@@ -124,8 +145,8 @@ cola() {
 		echo "No se pudo leer el tablero $owner/$numero" >&2
 		exit 1
 	}
-	printf '%s' "$items" | jq -r --arg rama "$rama" --arg principal "$principal" --argjson limite "$limite" '
-		def ref: "\(if .content.number then "\(.content.repository)#\(.content.number)" else "borrador" end) \(.title // .content.title // "")";
+	printf '%s' "$items" | jq -r --arg rama "$rama" --arg principal "$principal" --argjson limite "$limite" "$ref_jq"'
+		def linea: "\(ref) \(.title // "")";
 		[.items[] | select(.status == "Ready")
 			| ((.labels // []) | map(select(startswith("rama:")))) as $r
 			| . + {mia: (if $rama == $principal then $r == [] else ($r | index("rama:" + $rama)) != null end)}] as $ready
@@ -134,12 +155,13 @@ cola() {
 		  "rama=\($rama)",
 		  "ready=\([$ready[] | select(.mia)] | length)",
 		  "otras_ramas=\([$ready[] | select(.mia | not)] | length)",
-		  ($ready[] | select(.mia) | "issue=\(ref)"),
-		  ($ready[] | select(.mia | not) | "otra_rama=\(ref)")'
+		  ($ready[] | select(.mia) | "issue=\(linea)"),
+		  ($ready[] | select(.mia | not) | "otra_rama=\(linea)")'
 }
 
 case "${1:-}" in
 estado) [ $# -ge 3 ] && [ $# -le 4 ] || uso; estado "$2" "$3" "${4:-.}" ;;
 cola) [ $# -le 2 ] || uso; cola "${2:-.}" ;;
+lista) [ $# -ge 2 ] && [ $# -le 3 ] || uso; lista "$2" "${3:-.}" ;;
 *) uso ;;
 esac

@@ -40,13 +40,13 @@ gql() {
 
 # Items sin archivar del tablero $2 del owner $1, en el orden del tablero y con la forma de
 # `gh project item-list --format json`, limitada a lo que leen los scripts:
-# {"items": [{status, title, labels, content: {number, repository}}]}.
+# {"items": [{id, status, title, labels, content: {number, repository}}]}.
 items_tablero() {
 	local salida
 	salida=$(gql --paginate -f owner="$1" -F numero="$2" -f query='
 		query($owner: String!, $numero: Int!, $endCursor: String) { repositoryOwner(login: $owner) { ... on ProjectV2Owner {
 		  projectV2(number: $numero) { items(first: 100, after: $endCursor) { pageInfo { hasNextPage endCursor } nodes {
-		    fieldValueByName(name: "Status") { ... on ProjectV2ItemFieldSingleSelectValue { name } }
+		    id fieldValueByName(name: "Status") { ... on ProjectV2ItemFieldSingleSelectValue { name } }
 		    content {
 		      ... on Issue { number title repository { nameWithOwner } labels(first: 20) { nodes { name } } }
 		      ... on PullRequest { number title repository { nameWithOwner } labels(first: 20) { nodes { name } } }
@@ -55,7 +55,7 @@ items_tablero() {
 	printf '%s' "$salida" | jq -s -c -e '
 		if any(.[]; .data.repositoryOwner.projectV2 == null) or length == 0 then empty else
 		{items: [.[].data.repositoryOwner.projectV2.items.nodes[]
-			| {status: .fieldValueByName.name, title: .content.title,
+			| {id, status: .fieldValueByName.name, title: .content.title,
 			   labels: [.content.labels.nodes[]?.name],
 			   content: {number: .content.number, repository: .content.repository.nameWithOwner}}]} end'
 }

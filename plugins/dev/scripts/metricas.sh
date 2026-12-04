@@ -29,6 +29,7 @@
 # `coste`: tokens y minutos de las sesiones de Claude Code abiertas en la carpeta del proyecto, en
 # total y por issue (cómo se atribuyen, en coste.sh); null si la máquina no tiene esos registros.
 set -u
+. "$(dirname "$0")/gh-tablero.sh"
 
 # Si coste.sh falla o no da JSON, `coste` sale null y el resto de métricas sigue.
 coste() {
@@ -126,7 +127,7 @@ fi
 nulo() { [ -n "$1" ] && printf '%s' "$1" || printf null; }
 
 # Tableros (`owner/número`) de los issues, como objeto JSON {"12": ["owner/4"], ...}. Se usa
-# GraphQL porque `projectItems` incluye los items archivados, que `gh project item-list` no da.
+# `projectItems` y no la lectura del tablero porque incluye los items archivados.
 # Sin argumentos, los 100 últimos actualizados; con `--desde`, todos los actualizados desde el
 # inicio; con números, esos (uno que no existe sale sin tablero).
 items_tableros='projectItems(first: 20) { nodes { project { number owner { ... on User { login } ... on Organization { login } } } } }'
@@ -198,7 +199,8 @@ fi
 tablero_json=null
 in_review_dias=null
 if [ -n "$owner" ] && [ -n "$numero" ]; then
-	items=$(gh project item-list "$numero" --owner "$owner" --format json --limit 500 2>/dev/null) || items=""
+	# El aviso del límite de uso sale por stderr y el dato queda null.
+	items=$(items_tablero "$owner" "$numero") || items=""
 	if [ -n "$items" ]; then
 		tablero_json=$(printf '%s' "$items" | jq -c '[.items[] | .status // "Sin Status"] | group_by(.) | map({(.[0]): length}) | add // {}')
 		hoy=$(date -u +%s)

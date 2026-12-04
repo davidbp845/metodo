@@ -22,6 +22,7 @@
 set -u
 
 aqui=$(CDPATH='' cd -- "$(dirname "$0")" && pwd)
+. "$aqui/gh-tablero.sh"
 uso() {
 	sed -n '2,/^$/s/^# \{0,1\}//p' "$0" >&2
 	exit 2
@@ -37,7 +38,7 @@ estado() {
 	[ -n "$item" ] || { echo "El #$n de $repo no está en el tablero $owner/$numero" >&2; exit 1; }
 
 	# Ids del tablero, del campo Status y de la opción pedida (sin distinguir mayúsculas).
-	ids=$(gh api graphql -f owner="$owner" -F numero="$numero" -f query='
+	ids=$(gql -f owner="$owner" -F numero="$numero" -f query='
 		query($owner: String!, $numero: Int!) { repositoryOwner(login: $owner) { ... on ProjectV2Owner {
 		  projectV2(number: $numero) { id field(name: "Status") { ... on ProjectV2SingleSelectField { id options { id name } } } } } } }' \
 		--jq '.data.repositoryOwner.projectV2') || { echo "No se pudo leer el tablero $owner/$numero" >&2; exit 1; }
@@ -49,13 +50,24 @@ estado() {
 		echo "El tablero $owner/$numero no tiene el Status «$pedido»" >&2
 		exit 1
 	fi
-	poner() { gh project item-edit --project-id "$proyecto" --id "$item" --field-id "$campo" --single-select-option-id "$opcion" >/dev/null; }
+	poner() {
+		local error
+		error=$(gh project item-edit --project-id "$proyecto" --id "$item" --field-id "$campo" --single-select-option-id "$opcion" 2>&1 >/dev/null) && return 0
+		printf '%s\n' "$error" >&2
+		aviso_limite "$error"
+		return 1
+	}
 	# Status del item y estado del issue (OPEN o CLOSED), en s y e.
 	leer() {
-		IFS=$'\t' read -r s e <<<"$(gh api graphql -f id="$item" -f query='query($id: ID!) { node(id: $id) { ... on ProjectV2Item {
+		local salida
+		salida=$(gql -f id="$item" -f query='query($id: ID!) { node(id: $id) { ... on ProjectV2Item {
 			fieldValueByName(name: "Status") { ... on ProjectV2ItemFieldSingleSelectValue { name } }
 			content { ... on Issue { state } ... on PullRequest { state } } } } }' \
-			--jq '[.data.node.fieldValueByName.name // "-", .data.node.content.state // "-"] | @tsv')"
+			--jq '[.data.node.fieldValueByName.name // "-", .data.node.content.state // "-"] | @tsv') || {
+			echo "No se pudo leer el item de $repo#$n" >&2
+			return 1
+		}
+		IFS=$'\t' read -r s e <<<"$salida"
 	}
 
 	if [ "$status" != "In review" ]; then
@@ -64,13 +76,13 @@ estado() {
 		return 0
 	fi
 
-	leer
+	leer || exit 1
 	inicial=$e
 	poner || exit 1
 	puestos=1 cerrado=0
 	while :; do
 		sleep "${TABLERO_ESPERA:-5}"
-		leer
+		leer || exit 1
 		# Done de la automatización «item closed → Done»: se deshace una vez, y otra más si volver
 		# a cerrar el issue lo devuelve a Done.
 		if [ "$s" != "In review" ] && [ "$puestos" -lt $((2 + cerrado)) ]; then
@@ -108,7 +120,7 @@ cola() {
 	if [ -z "$principal" ]; then
 		if git -C "$codigo" rev-parse --verify -q main >/dev/null; then principal=main; else principal=master; fi
 	fi
-	items=$(gh project item-list "$numero" --owner "$owner" --format json --limit 500) || {
+	items=$(items_tablero "$owner" "$numero") || {
 		echo "No se pudo leer el tablero $owner/$numero" >&2
 		exit 1
 	}

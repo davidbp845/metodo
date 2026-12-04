@@ -84,7 +84,7 @@ Un tablero puede tener dos items con el mismo número de issue: los de [Repos po
 - `scripts/seccion.sh <fichero> <apartado>...` imprime un apartado de un markdown (`C2`, `C5`...) hasta el siguiente encabezado del mismo nivel o superior, y nada si no está. Los skills lo usan para leer de `metodologia.md` y del documento de metodología del proyecto solo el apartado que toca, no el fichero entero.
 - `scripts/ayuda.sh` imprime los comandos del proyecto (`.claude/commands/` y `.claude/skills/`) y los skills de cada plugin del método activo, agrupados y ordenados; `/dev:ayuda` inyecta su salida.
 - `scripts/tablero.sh cola` da los items en In review frente al **Límite de In review** y los Ready de la rama actual de la carpeta del código, aparte de los de otras ramas ([Ramas largas](#ramas-largas)). La usan `/dev:resolver-issue`, `/dev:sprint`, `/dev:siguiente` y las sesiones desatendidas.
-- Los dos leen el tablero con `gh project item-list --limit 500`: sin el límite, da solo los 30 primeros items y el issue puede quedar fuera.
+- Ninguno usa `gh project item-list`, que en un tablero grande gasta cientos de puntos del cupo GraphQL por hora de la cuenta: `metodo.sh issue` pide solo el item del issue y `tablero.sh cola`, solo los campos que usa (`scripts/gh-tablero.sh`). Si el fallo es por el límite de uso, el mensaje lo dice, con la hora a la que se renueva.
 - Al cruzar items del tablero con un listado por repo (`gh issue list`, eventos), también se cruzan por número y repo.
 
 ## Modo demo

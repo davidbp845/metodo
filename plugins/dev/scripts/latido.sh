@@ -82,7 +82,8 @@ case "${1:-}" in
 fijar)
 	[ $# -eq 5 ] || { echo "uso: latido.sh fijar <owner> <número> <owner/repo> <issue>" >&2; exit 2; }
 	fichero="$DIR/${CLAUDE_CODE_SESSION_ID:?sin CLAUDE_CODE_SESSION_ID: no es una sesión de Claude Code}"
-	ids=$(gh api graphql -f owner="$2" -F numero="$3" -f rowner="${4%%/*}" -f rnombre="${4#*/}" -F issue="$5" \
+	. "$(dirname "$0")/gh-tablero.sh"
+	ids=$(gql -f owner="$2" -F numero="$3" -f rowner="${4%%/*}" -f rnombre="${4#*/}" -F issue="$5" \
 		-f query='query($owner: String!, $numero: Int!, $rowner: String!, $rnombre: String!, $issue: Int!) {
 		  user(login: $owner) { projectV2(number: $numero) { id field(name: "Latido") { ... on ProjectV2Field { id } } } }
 		  repository(owner: $rowner, name: $rnombre) { issue(number: $issue) { projectItems(first: 20) { nodes { id project { id } } } } }

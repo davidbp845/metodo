@@ -28,6 +28,9 @@
 # Sale con 2 si no encuentra un CLAUDE.md con `## Método`. Vale para el bash 3.2 de macOS.
 set -u
 
+aqui=$(CDPATH='' cd -- "$(dirname "$0")" && pwd)
+. "$aqui/gh-tablero.sh"
+
 uso() {
 	sed -n '2,/^$/s/^# \{0,1\}//p' "$0" >&2
 	exit 2
@@ -143,8 +146,38 @@ EOF
 
 minusculas() { printf '%s' "$1" | tr '[:upper:]' '[:lower:]'; }
 
+# Items sin archivar del tablero $2 del owner $1 para el issue (o PR) número $3 en los repos $4
+# (uno por línea): una línea por item, con repo, item, Status, Size y etiquetas separados por
+# \x1f (con tabuladores, `read` juntaría los vacíos). Pregunta por el issue en cada repo en vez de
+# leer el tablero entero. Sale con 1 si la consulta falla o el tablero no existe.
+items_del_issue() {
+	local owner=$1 numero=$2 n=$3 consulta='' contenido repo i=0 salida
+	contenido='number repository { nameWithOwner } labels(first: 20) { nodes { name } }
+		projectItems(first: 20, includeArchived: false) { nodes { id
+		  project { number owner { ... on User { login } ... on Organization { login } } }
+		  status: fieldValueByName(name: "Status") { ... on ProjectV2ItemFieldSingleSelectValue { name } }
+		  size: fieldValueByName(name: "Size") { ... on ProjectV2ItemFieldSingleSelectValue { name } } } }'
+	for repo in $4; do
+		i=$((i + 1))
+		consulta="$consulta r$i: repository(owner: \"${repo%%/*}\", name: \"${repo#*/}\") { issueOrPullRequest(number: $n) {
+		  ... on Issue { $contenido } ... on PullRequest { $contenido } } }"
+	done
+	# Un repo sin ese número hace salir a gh con error, con la respuesta de los demás.
+	salida=$(GQL_PARCIAL=1 gql -f owner="$owner" -F numero="$numero" -f query="query(\$owner: String!, \$numero: Int!) {
+		tablero: repositoryOwner(login: \$owner) { ... on ProjectV2Owner { projectV2(number: \$numero) { id } } } $consulta }") ||
+		printf '%s' "$salida" | jq -e '(.errors // []) | length > 0 and all(.type == "NOT_FOUND")' >/dev/null 2>&1 ||
+		return 1
+	printf '%s' "$salida" | jq -e '.data.tablero.projectV2 != null' >/dev/null 2>&1 || return 1
+	printf '%s' "$salida" | jq -r --arg owner "$owner" --argjson numero "$numero" '
+		[.data | del(.tablero) | .[] | .issueOrPullRequest // empty] | .[]
+		| . as $c | .projectItems.nodes[]
+		| select(.project.number == $numero and (.project.owner.login | ascii_downcase) == ($owner | ascii_downcase))
+		| [$c.repository.nameWithOwner, .id, (.status.name // ""), (.size.name // ""), ([$c.labels.nodes[].name] | join(","))]
+		| join("\u001f")'
+}
+
 issue() {
-	local arg=$1 r=$2 sec=$3 t owner numero limite lista principal n fijo items candidatos cuantos
+	local arg=$1 r=$2 sec=$3 t owner numero limite lista principal n fijo candidatos cuantos
 	local repo item status size etiquetas linea area carpeta verificacion
 	t=$(tablero "$sec") || return 1
 	read -r owner numero limite <<<"$t"
@@ -166,19 +199,12 @@ issue() {
 		return 1
 	fi
 
-	items=$(gh project item-list "$numero" --owner "$owner" --format json --limit 500) || {
+	# Solo los repos del proyecto (o el dado): el tablero puede tener otros con los mismos números.
+	candidatos=$(items_del_issue "$owner" "$numero" "$n" \
+		"$(if [ -n "$fijo" ]; then printf '%s' "$fijo"; else printf '%s\n' "$lista" | cut -f2 | tr '[:upper:]' '[:lower:]' | sort -u; fi)") || {
 		echo "No se pudo leer el tablero $owner/$numero" >&2
 		return 1
 	}
-	# Items con ese número en un repo del proyecto (o en el dado): el tablero puede tener otros
-	# repos con los mismos números. Campos separados por \x1f: con tabuladores, `read` juntaría
-	# los vacíos (un item sin Size ni etiquetas).
-	candidatos=$(printf '%s' "$items" | jq -r --argjson n "$n" \
-		--arg repos "$(if [ -n "$fijo" ]; then printf '%s' "$fijo"; else printf '%s\n' "$lista" | cut -f2; fi)" '
-		($repos | ascii_downcase | split("\n")) as $propios
-		| .items[] | select(.content.number == $n and ((.content.repository // "" | ascii_downcase) as $r | $propios | index($r)))
-		| [.content.repository, .id, (.status // ""), (.size // ""), ((.labels // []) | join(","))]
-		| join("\u001f")')
 	cuantos=$(printf '%s' "$candidatos" | grep -c .)
 	if [ "$cuantos" -gt 1 ]; then
 		echo "El #$n está en el tablero en más de un repo del proyecto ($(printf '%s\n' "$candidatos" | cut -d$'\x1f' -f1 | paste -sd, - | sed 's/,/, /g')): usa owner/repo#$n" >&2

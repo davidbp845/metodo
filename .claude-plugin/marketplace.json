@@ -13,7 +13,7 @@
     {
       "name": "marketing",
       "source": "./plugins/marketing",
-      "description": "Revisión de campañas de pago y de su tráfico: exportaciones de Google Ads cruzadas con la analítica web, con informe guardado"
+      "description": "Revisión de campañas de pago y de su tráfico (exportaciones de Google Ads cruzadas con la analítica web, con informe guardado) y gestión semanal de Instagram con informe para aprobar"
     },
     {
       "name": "comercial",

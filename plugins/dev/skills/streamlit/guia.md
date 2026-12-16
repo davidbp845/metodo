@@ -101,6 +101,12 @@ En modo demo, todas las pantallas lo dicen, para que no se confunda con los dato
 
 - Cómo: `st.info(t("app.demo"), icon=":material/science:")` en `st.sidebar`. En una app que se usa en el móvil, donde la barra lateral está plegada, en el fichero de entrada antes de `pagina.run()`, para que salga arriba de cada página.
 
+### A12. Selector global en la barra lateral
+
+Lo que vale para todas las páginas (año de trabajo, cuenta) se elige una sola vez, en el menú lateral, debajo de la frase de A3 y antes de las opciones.
+
+- Cómo: `st.selectbox(t("app.anio"), anios, key="anio", help=pista(t("app.anio_ayuda")))` en `st.sidebar`, antes de los `st.page_link`.
+
 ## Técnica
 
 ### T1. Antes `config.toml` y parámetros que CSS inyectado

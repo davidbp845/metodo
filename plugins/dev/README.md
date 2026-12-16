@@ -104,7 +104,7 @@ Pautas para los datos de demo:
 
 ## Capturas de pantalla
 
-`scripts/captura.mjs` hace las capturas sin compartir nada entre sesiones en paralelo: cada ejecución abre su Chromium con un puerto de depuración libre y un perfil nuevo, puede arrancar la app en un puerto libre (`--app`, comprobando que quien escucha es su proceso) y al terminar cierra solo lo que ha arrancado.
+`scripts/captura.mjs` hace las capturas sin compartir nada entre sesiones en paralelo: cada ejecución abre su Chromium con un puerto de depuración libre y un perfil nuevo, puede arrancar la app en un puerto libre (`--app`, comprobando en Linux que quien escucha es su proceso) y al terminar cierra solo lo que ha arrancado.
 
 ```bash
 captura.mjs --salida <scratchpad>/capturas --app 'venv/bin/streamlit run app.py --server.port {puerto}'

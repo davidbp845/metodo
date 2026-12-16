@@ -107,8 +107,11 @@ function escuchaPropia(puerto, grupo) {
 async function abrirApp() {
   const puerto = await puertoLibre();
   const app = arrancar('/bin/sh', ['-c', op.app.replaceAll('{puerto}', puerto)]);
-  const url = new URL(positionals[0] ?? '/', `http://127.0.0.1:${puerto}`).href;
-  await hasta(`La app no responde en ${url}`, app, () => fetch(url).then(() => true, () => false));
+  // Hay servidores que escuchan en localhost solo por IPv6.
+  const urls = ['127.0.0.1', '[::1]'].map((h) => new URL(positionals[0] ?? '/', `http://${h}:${puerto}`).href);
+  const responde = (u) => fetch(u).then(() => u, () => null);
+  const url = await hasta(`La app no responde en ${urls[0]}`, app,
+    async () => await responde(urls[0]) ?? await responde(urls[1]));
   if (!escuchaPropia(puerto, app.pid)) throw new Error(`El puerto ${puerto} lo sirve otro proceso; repite`);
   return url;
 }
@@ -169,19 +172,28 @@ async function capturar(cdp, url, ancho) {
   while (await evaluar(cdp, 'document.readyState') !== 'complete' && Date.now() < fin) await dormir(200);
   await dormir(Number(op.espera));
   if (op.js) { await evaluar(cdp, op.js); await dormir(Number(op.espera)); }
-  const entera = op.pagina && {
-    captureBeyondViewport: true,
-    clip: { x: 0, y: 0, width: ancho, scale: 1, height: await evaluar(cdp, 'document.documentElement.scrollHeight') },
-  };
-  const { data } = await cdp('Page.captureScreenshot', { format: 'png', ...entera });
+  if (op.pagina) {
+    // Se agranda la ventana en vez de recortar el documento: hay apps (Streamlit) que hacen scroll
+    // dentro de un contenedor propio, y el documento mide lo mismo que la ventana.
+    const height = await evaluar(cdp, `Math.max(document.documentElement.scrollHeight,
+      ...[...document.querySelectorAll('body *')]
+        .filter((e) => e.scrollHeight > e.clientHeight && /auto|scroll/.test(getComputedStyle(e).overflowY))
+        .map((e) => innerHeight + e.scrollHeight - e.clientHeight))`);
+    await cdp('Emulation.setDeviceMetricsOverride',
+      { width: ancho, height, deviceScaleFactor: 1, mobile: ancho < 600 });
+    await dormir(500);
+  }
+  const { data } = await cdp('Page.captureScreenshot', { format: 'png' });
   const fichero = resolve(op.salida, `${op.nombre}-${ancho}.png`);
   await writeFile(fichero, Buffer.from(data, 'base64'));
   console.log(fichero);
 }
 
 let perfil;
-for (const senal of ['SIGINT', 'SIGTERM']) {
-  process.on(senal, async () => { await cerrar(); process.exit(130); });
+const borrarPerfil = () => perfil && rm(perfil, { recursive: true, force: true, maxRetries: 5 });
+// Los hijos van en su grupo: si no se cierran aquí, sobreviven a la sesión.
+for (const senal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
+  process.on(senal, async () => { await cerrar(); await borrarPerfil(); process.exit(130); });
 }
 try {
   await mkdir(op.salida, { recursive: true });
@@ -194,6 +206,6 @@ try {
   process.exitCode = 1;
 } finally {
   await cerrar();
-  if (perfil) await rm(perfil, { recursive: true, force: true, maxRetries: 5 });
+  await borrarPerfil();
 }
 process.exit();

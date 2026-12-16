@@ -174,5 +174,16 @@ Al llegar a un apartado desde el menú, la página baja hasta su contenido; las 
 
 ### T11. Textos en varios idiomas
 
-- Los textos, en un módulo aparte con un diccionario por idioma y una función `t(clave, **huecos)`. El idioma se lee de `st.session_state["idioma"]` o, antes de pintar el selector, del de por defecto.
-- Los números se formatean según el idioma: coma decimal en español, punto en inglés.
+- Los textos, en un catálogo por idioma: `textos/es.toml`, `ca.toml` y `en.toml`, junto a un `idioma.py` con `fijar(idioma, ayuda)` al principio de cada pasada y `t(clave, **huecos)`. Las claves son `seccion.clave`; la que falta se registra y sale en español.
+
+  ```python
+  @cache
+  def catalogo(idioma: str) -> dict[str, str]:
+      with (CARPETA / f"{idioma}.toml").open("rb") as f:
+          secciones = tomllib.load(f)
+      return {f"{s}.{c}": texto for s, textos in secciones.items() for c, texto in textos.items()}
+  ```
+
+- Un test comprueba que los tres catálogos tienen las mismas claves.
+- El idioma sale de las preferencias guardadas; en la excepción de A8, de `st.session_state["idioma"]` o, antes de pintar el selector, del de por defecto.
+- Los números se formatean según el idioma: coma decimal en español y catalán, punto en inglés.

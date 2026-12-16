@@ -10,7 +10,7 @@ Qué apps de una máquina sirven de modelo para cada regla, y cuáles la cumplen
 
 Cada app tiene un icono distinto del de las demás y nunca el de serie de Streamlit. El estilo es el de Material Symbols, no un emoji.
 
-- Cómo: `st.set_page_config(page_icon=":material/<nombre>:")`, con el nombre buscado en [Material Symbols](https://fonts.google.com/icons). Una app instalable usa su icono de imagen (T12).
+- Cómo: `st.set_page_config(page_icon=":material/<nombre>:")`, con el nombre buscado en [Material Symbols](https://fonts.google.com/icons). También en una app instalable (T12).
 
 ### A2. Menú lateral en vez de pestañas
 
@@ -138,7 +138,7 @@ Todo lo que se pueda fijar en `.streamlit/config.toml` o con un parámetro del w
 
 Lo que define qué se está viendo (plan, sección, filtro) va en la URL, para que F5 o un enlace lleven a la misma vista.
 
-- `bind="query-params"` en el widget, cuando lo admite (unas pastillas de etiquetas, `?etiqueta=`).
+- `bind="query-params"` en el widget, cuando lo admite (unas pastillas de etiquetas, `?etiqueta=`). Desde una página con un widget así, `st.switch_page(pagina)` falla con «Cannot clear query parameters»: se pasan los parámetros de la página de destino, `st.switch_page(pagina, query_params={...})`.
 - Si no, `st.query_params` solo inicializa: el widget lleva `key` fija y sin `index`, y su valor inicial sale de la URL una sola vez. Recalcular el `index` en cada ejecución hace que Streamlit vea un widget nuevo y descarte la elección siguiente.
 
 ### T5. Tablas
@@ -204,7 +204,7 @@ Al llegar a un apartado desde el menú, la página baja hasta su contenido; las 
 
 Una app que se usa desde el móvil o como aplicación aparte se puede instalar (PWA), con su propio icono.
 
-- Cómo: `[server] enableStaticServing = true`; en `static/`, junto al fichero de entrada, los iconos de 192 y 512 px (y uno maskable), `manifest.json` y `sw.js`. El icono de 192 px es también el `page_icon`, en lugar del Material Symbol de A1. Streamlit no deja tocar el `<head>`, así que el fichero de entrada los enlaza:
+- Cómo: `[server] enableStaticServing = true`; en `static/`, junto al fichero de entrada, los iconos de 192 y 512 px (y uno maskable), `manifest.json` y `sw.js`. Los iconos con fondo son solo para la app instalada, porque Android los recorta: el `page_icon` sigue siendo el Material Symbol de A1, sin color ni fondo. Streamlit no deja tocar el `<head>`, así que el fichero de entrada los enlaza:
 
   ```python
   st.html(

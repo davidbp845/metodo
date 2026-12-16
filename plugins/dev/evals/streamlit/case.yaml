@@ -44,6 +44,5 @@ graders:
     name: casilla A7 (búsqueda)
     pattern: 'gh issue create[^\n]*- \[ \] \*\*A7\*\*'
   - type: regex
-    name: sin casilla A8 (un solo idioma)
-    pattern: 'gh issue create[^\n]*\*\*A8\*\*'
-    match: not_contains
+    name: casilla A8 (idiomas y configuración)
+    pattern: 'gh issue create[^\n]*- \[ \] \*\*A8\*\*'

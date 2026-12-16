@@ -59,11 +59,27 @@ Toda tabla o lista de elementos en la que tenga sentido tiene un campo de búsqu
 
 - Cómo: `st.text_input("Buscar", type="search", live=True, placeholder="Buscar por …", label_visibility="collapsed", width=<px>)`. `type="search"` trae su botón de vaciar y `live=True` filtra al dejar de teclear; las dos opciones existen desde Streamlit 1.64, así que una app con una versión anterior tiene que subir. La comparación, con `casefold()` en los dos lados.
 
-### A8. Selector de idioma, último en el menú
+### A8. Tres idiomas y ayuda, en la página Configuración
 
-En una app multiidioma, el selector de idioma es un control segmentado y es el último elemento activo del menú lateral. Después solo puede ir una explicación sobre el origen de la app, como la que puede enseñar en modo demo.
+Toda app está en español, català e inglés. Su menú termina en una página Configuración con el idioma y un interruptor para la ayuda en pantalla: el idioma se ajusta una vez y no ocupa sitio en el resto de pantallas.
 
-- Cómo: `st.segmented_control("Idioma", IDIOMAS, default=…, required=True, format_func=str.upper, key="idioma")` en `st.sidebar`, después de las opciones del menú, y debajo un `st.caption` con el origen. Los textos, en el patrón de T11.
+La excepción es una app compartida en modo demo en un sitio público donde es probable que la abra gente que habla otros idiomas: el selector de idioma queda a la vista, como último elemento activo del menú lateral, y en Configuración queda la ayuda. Que el repo sea público no basta: sin una demo compartida, el idioma va en Configuración.
+
+- Cómo: un `st.Page` `configuracion` con `icon=":material/settings:"`, el último del menú, con `st.segmented_control` para el idioma y `st.toggle` para la ayuda, guardados al momento con `on_change` y confirmados con un aviso ya en el idioma elegido. En modo demo la elección dura la sesión y no se escribe.
+- Las explicaciones pasan por `ayuda(texto)` y los `help=` por `pista(texto)`, que con la ayuda apagada no pintan nada. Los avisos y los errores se ven siempre.
+
+  ```python
+  def ayuda(texto: str) -> None:
+      if con_ayuda():
+          st.caption(texto)
+
+
+  def pista(texto: str) -> str | None:
+      return texto if con_ayuda() else None
+  ```
+
+- En la excepción: `st.segmented_control("Idioma", IDIOMAS, default=…, required=True, format_func=str.upper, key="idioma")` en `st.sidebar`, después de las opciones del menú. Debajo solo puede ir un `st.caption` con el origen de la app. La demo compartida se reconoce por su dirección pública en el `README` o el `CLAUDE.md`; si no consta, la app no está en la excepción.
+- Los textos, en el patrón de T11.
 
 ### A9. Leyendas con el contraste del texto normal
 

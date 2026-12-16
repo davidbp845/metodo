@@ -18,7 +18,7 @@ La guía es `guia.md`, en la carpeta base de este skill: reglas de aspecto (`A1`
 1. **Localiza la app** en la carpeta del código (la de **Repo**, o la raíz del proyecto). El fichero de entrada es el que se pasa a `streamlit run` (en `start.sh`, el `README` o el `CLAUDE.md`) o, si no consta, el `.py` que llama a `st.set_page_config` fuera de `venv/`, `.venv/` y `tests/`. Si no hay ninguna app, dilo y para. Si hay varias, pregunta cuál.
 2. **Lee lo que hace falta**: `guia.md` entera, `local/streamlit.md` si existe, el fichero de entrada y los módulos de página que importa, y el `.streamlit/config.toml` de la carpeta desde la que se arranca. Mira la versión instalada de Streamlit (`venv/bin/python -c "import streamlit; print(streamlit.__version__)"`): algunas reglas piden una versión mínima. Si no se puede leer, la regla que dependa de ella se da por cumplida en cuanto a versión y se dice en el resumen.
 3. **Contrasta cada regla** y clasifícala en cumple, no cumple o no aplica:
-   - No aplica cuando la regla no tiene sobre qué actuar (A8 en una app de un solo idioma; A7 o T5 sin tablas ni listas).
+   - No aplica cuando la regla no tiene sobre qué actuar (A7 o T5 sin tablas ni listas).
    - Las reglas que dicen "en las que tenga sentido" se aplican con criterio. Si dudas, cuenta como no aplica y se nombra en el resumen como duda.
    - Si `doc/` del proyecto (visión o ADR) fija a propósito lo que la regla prohíbe, la regla cuenta como no cumplida y la casilla nombra el documento. Propón sustituir la decisión con `/dev:crear-decision`, sin hacerlo.
 4. **Si todo cumple**, dilo y para: no se crea issue.

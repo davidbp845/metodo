@@ -10,7 +10,7 @@ Qué apps de una máquina sirven de modelo para cada regla, y cuáles la cumplen
 
 Cada app tiene un icono distinto del de las demás y nunca el de serie de Streamlit. El estilo es el de Material Symbols, no un emoji.
 
-- Cómo: `st.set_page_config(page_icon=":material/<nombre>:")`, con el nombre buscado en [Material Symbols](https://fonts.google.com/icons).
+- Cómo: `st.set_page_config(page_icon=":material/<nombre>:")`, con el nombre buscado en [Material Symbols](https://fonts.google.com/icons). Una app instalable usa su icono de imagen (T12).
 
 ### A2. Menú lateral en vez de pestañas
 
@@ -187,3 +187,24 @@ Al llegar a un apartado desde el menú, la página baja hasta su contenido; las 
 - Un test comprueba que los tres catálogos tienen las mismas claves.
 - El idioma sale de las preferencias guardadas; en la excepción de A8, de `st.session_state["idioma"]` o, antes de pintar el selector, del de por defecto.
 - Los números se formatean según el idioma: coma decimal en español y catalán, punto en inglés.
+
+### T12. App instalable
+
+Una app que se usa desde el móvil o como aplicación aparte se puede instalar (PWA), con su propio icono.
+
+- Cómo: `[server] enableStaticServing = true`; en `static/`, junto al fichero de entrada, los iconos de 192 y 512 px (y uno maskable), `manifest.json` y `sw.js`. El icono de 192 px es también el `page_icon`, en lugar del Material Symbol de A1. Streamlit no deja tocar el `<head>`, así que el fichero de entrada los enlaza:
+
+  ```python
+  st.html(
+      """<script>
+      if (!document.querySelector('link[rel="manifest"]')) {
+        const enlace = document.createElement("link");
+        enlace.rel = "manifest";
+        enlace.href = "/app/static/manifest.json";
+        document.head.appendChild(enlace);
+      }
+      if ("serviceWorker" in navigator) navigator.serviceWorker.register("/app/static/sw.js").catch(() => {});
+      </script>""",
+      unsafe_allow_javascript=True,
+  )
+  ```

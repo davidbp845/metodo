@@ -95,6 +95,12 @@ El menú lateral tiene en todas las apps el fondo gris azulado de serie anterior
 - El ancho no se fija: es el de serie (300 px) en todas. El borde del menú se arrastra, y el ancho elegido queda guardado en el navegador para esa dirección (`sidebarWidth` en `localStorage`). Una app que se vea con el menú más estrecho o más ancho que las demás tiene un ancho arrastrado en ese navegador; doble clic en el borde vuelve al de serie.
 - Una app por debajo de la 1.67 ya se ve así con su tema de serie, pero lo necesitará al actualizar.
 
+### A11. Aviso de modo demo
+
+En modo demo, todas las pantallas lo dicen, para que no se confunda con los datos reales. El título de la pestaña va según T2.
+
+- Cómo: `st.info(t("app.demo"), icon=":material/science:")` en `st.sidebar`. En una app que se usa en el móvil, donde la barra lateral está plegada, en el fichero de entrada antes de `pagina.run()`, para que salga arriba de cada página.
+
 ## Técnica
 
 ### T1. Antes `config.toml` y parámetros que CSS inyectado

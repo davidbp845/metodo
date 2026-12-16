@@ -35,6 +35,17 @@ A project's MCP server can also be loaded for every session, from `mcpServers` i
 `CLAUDE.md` of the project that holds its command, and follow its rules (real data, demo mode,
 what never leaves the project) as if working there.
 
+# Screenshots (all projects)
+
+Several sessions capture at the same time, so automated screenshots go through
+`{{DATA_NATIVA}}/Metodo/plugins/dev/scripts/captura.mjs` (`--help` gives the options; Linux and
+macOS), which gives each run its own browser, debugging port, profile and app port. Images go to
+the session scratchpad (`--salida`). No hand-written capture script with a fixed debugging port,
+profile or image path. If the script lacks something (a longer interaction), extend it in
+`Metodo`. A test server is stopped by its task id or PID, never with `pkill -f` or
+`fuser -k`: the match or the port may belong to another session. Claude in Chrome is only for
+what needs the user's signed-in browser.
+
 # Demo mode (all projects)
 
 A project with a `Demo` field in its `## Método` has a file that picks real or demo data. Read

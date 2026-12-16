@@ -102,6 +102,16 @@ Pautas para los datos de demo:
 3. Viven donde los datos reales, con la misma estructura, para que el código solo cambie la carpeta raíz.
 4. Si el proyecto tiene contenedor sin remoto, se versionan en él y no en el repo público; los cambios se commitean cuando el usuario lo pide, diciendo qué se generó.
 
+## Capturas de pantalla
+
+`scripts/captura.mjs` hace las capturas sin compartir nada entre sesiones en paralelo: cada ejecución abre su Chromium con un puerto de depuración libre y un perfil nuevo, puede arrancar la app en un puerto libre (`--app`, comprobando que quien escucha es su proceso) y al terminar cierra solo lo que ha arrancado.
+
+```bash
+captura.mjs --salida <scratchpad>/capturas --app 'venv/bin/streamlit run app.py --server.port {puerto}'
+```
+
+Por defecto captura a 390 y 1440 px; `--help` da el resto de opciones. Necesita Node ≥ 22 y Chromium, en Linux o macOS.
+
 ## Reglas comprobadas por hook
 
 Las reglas del Método que se pueden comprobar sin interpretar texto las aplica `hooks/hooks.json` en todos los proyectos que activan el plugin, en vez de depender de que Claude las recuerde:

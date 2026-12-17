@@ -1,0 +1,151 @@
+#!/usr/bin/env bash
+# Instala las apps en esta máquina, o completa las que estén a medias: carpeta contenedora con el
+# código y los datos, entorno virtual con las dependencias, y alta en la lanzadera, desde la que se
+# arrancan. Se puede repetir: lo que ya existe no se reemplaza (para traer código nuevo está
+# actualizar-repos). Vale para Linux y macOS; en el móvil, cada app trae su instalador de Termux.
+#
+#   instalar-apps [--desde <origen>] [--arranque] [app...]
+#
+#   app               solo esas (sin ninguna, todas las de la lista y metodo)
+#   --desde <origen>  trae los datos de otra máquina: la carpeta de datos de allí, en la forma de
+#                     rsync (usuario@equipo:/ruta/Data) o una ruta local. Sin ella, las apps
+#                     empiezan vacías
+#   --arranque        deja la lanzadera como servicio de systemd, en marcha al iniciar sesión
+#
+# La lista es local/apps.txt de Metodo, fuera de git porque nombra repos privados; con --desde, si
+# falta, se trae de la otra máquina. Una app por línea, la lanzadera la primera:
+#   <app> <carpeta en Apps/> <carpeta del código dentro de ella> <repo de GitHub>
+#
+# Los .env (claves y contraseñas) no se copian nunca: al terminar dice cuáles faltan.
+# Sale con 1 si alguna app ha fallado.
+set -u
+
+uso() { sed -n '2,21s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"; }
+
+desde='' arranque=0 pedidas=''
+while [ $# -gt 0 ]; do
+	case "$1" in
+	--desde) [ $# -ge 2 ] || { uso >&2; exit 2; }; desde=${2%/}; shift ;;
+	--arranque) arranque=1 ;;
+	-h | --help) uso; exit 0 ;;
+	-*) uso >&2; exit 2 ;;
+	*) pedidas="$pedidas $1" ;;
+	esac
+	shift
+done
+pedida() { [ -z "$pedidas" ] && return 0; case "$pedidas " in *" $1 "*) return 0 ;; esac; return 1; }
+
+maquina=$(dirname "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)")
+data=$(dirname "$(dirname "$maquina")")
+apps="$data/Apps"
+
+# --- Requisitos ---
+falta=0
+for dep in git gh python3 ${desde:+rsync}; do
+	command -v "$dep" >/dev/null 2>&1 || { echo "Falta $dep." >&2; falta=1; }
+done
+[ "$falta" = 0 ] || exit 1
+python3 -c 'import sys; sys.exit(sys.version_info < (3, 12))' || { echo "Hace falta Python 3.12 o superior." >&2; exit 1; }
+python3 -c 'import ensurepip, venv' 2>/dev/null || { echo "Falta el módulo venv de Python (Ubuntu: sudo apt install python3-venv)." >&2; exit 1; }
+gh auth status >/dev/null 2>&1 || { echo "gh no tiene sesión iniciada: gh auth login" >&2; exit 1; }
+owner=${METODO_OWNER:-$(gh api user --jq .login)} || exit 1
+
+lista="$data/Metodo/local/apps.txt"
+if [ ! -f "$lista" ] && [ -n "$desde" ]; then
+	mkdir -p "$(dirname "$lista")" && rsync -a "$desde/Metodo/local/apps.txt" "$lista"
+fi
+[ -f "$lista" ] || { echo "Falta la lista de apps: $lista (cópiala de otra máquina o usa --desde)" >&2; exit 1; }
+catalogo=$(grep -vE '^[[:space:]]*(#|$)' "$lista")
+for p in $pedidas; do
+	[ "$p" = metodo ] || printf '%s\n' "$catalogo" | grep -q "^$p[[:space:]]" || { echo "App desconocida: $p (no está en $lista)" >&2; exit 2; }
+done
+
+# El código: la copia de la otra máquina o, si no hay, un contenedor nuevo con el repo de submódulo.
+obtener() { # contenedor codigo repo
+	local c="$apps/$1" parcial="$apps/.$1.parcial"
+	[ -f "$c/$2/requirements.txt" ] && return 0
+	if [ -n "$desde" ] && [ ! -e "$c" ]; then
+		echo "  copiando de $desde/Apps/$1"
+		# A una carpeta provisional: una copia cortada se reanuda y no pasa por buena.
+		mkdir -p "$parcial" &&
+			rsync -a --exclude=venv/ --exclude=venv-windows/ --exclude=.env --exclude=__pycache__/ \
+				"$desde/Apps/$1/" "$parcial/" &&
+			mv "$parcial" "$c" || return 1
+		[ -f "$c/$2/requirements.txt" ] && return 0
+	fi
+	mkdir -p "$c/datos" || return 1
+	if [ ! -e "$c/.git" ]; then
+		git init -q -b main "$c" || return 1
+		printf '#!/bin/sh\necho "Este repo contenedor es solo local y guarda datos reales: push bloqueado." >&2\nexit 1\n' \
+			>"$c/.git/hooks/pre-push"
+		chmod +x "$c/.git/hooks/pre-push"
+	fi
+	if [ ! -e "$c/$2/.git" ]; then gh repo clone "$owner/$3" "$c/$2" -- -q || return 1; fi
+	git -C "$c" submodule --quiet add "https://github.com/$owner/$3.git" "$2" >/dev/null || return 1
+}
+
+dependencias() { # carpeta del código
+	[ -x "$1/venv/bin/python" ] || python3 -m venv "$1/venv" || return 1
+	"$1/venv/bin/python" -m pip install -q --disable-pip-version-check -r "$1/requirements.txt"
+}
+
+# El registro de la lanzadera. El que ya existía es del usuario y no se toca; al que creó este
+# script se le añaden las apps que falten.
+marca='# Generado por instalar-apps.'
+registro="$apps/home/datos/proyectos.toml"
+alta() { # app contenedor codigo
+	local ruta="Apps/$2/$3" puerto cmd='cmd = ["./start.sh"]'
+	[ -d "$apps/home/datos" ] || return 0
+	[ -f "$registro" ] || printf '%s Formato: README de la lanzadera.\n' "$marca" >"$registro"
+	grep -qF "$marca" "$registro" || return 0
+	# El start.sh del contenedor, si lo hay, es el que apunta a los datos propios.
+	[ ! -x "$apps/$2/start.sh" ] || ruta="Apps/$2"
+	[ "$1" != lanzadera ] || cmd='' # sin cmd: es la propia lanzadera
+	grep -qF "slug = \"$1\"" "$registro" && return 0
+	puerto=$(sed -n 's/^port *= *\([0-9]*\).*/\1/p' "$apps/$2/$3/.streamlit/config.toml" | head -n 1)
+	printf '\n[[proyecto]]\nnombre = "%s"\nslug = "%s"\ntipo = "Streamlit"\npuerto = %s\nruta = "%s"\n%s\n' \
+		"$1" "$1" "$puerto" "$ruta" "$cmd" >>"$registro"
+}
+
+mal='' sin_env=''
+# La lanzadera va primera en la lista: su carpeta de datos tiene que existir para dar de alta al resto.
+while read -r app contenedor codigo repo; do
+	pedida "$app" || continue
+	echo "==> $app"
+	if obtener "$contenedor" "$codigo" "$repo" </dev/null && dependencias "$apps/$contenedor/$codigo" </dev/null; then
+		alta "$app" "$contenedor" "$codigo"
+		for d in "$apps/$contenedor" "$apps/$contenedor/$codigo"; do
+			[ ! -f "$d/.env.example" ] || [ -f "$d/.env" ] || sin_env="$sin_env
+  $d/.env"
+		done
+	else
+		echo "  ✗ $app no se ha podido instalar" >&2
+		mal="$mal $app"
+	fi
+done <<<"$catalogo"
+
+if pedida metodo; then
+	echo "==> metodo"
+	"$maquina/instalar.sh" || mal="$mal metodo"
+fi
+
+lanzadera="$apps/home/lanzadera"
+if [ "$arranque" = 1 ] && [ -x "$lanzadera/venv/bin/python" ]; then
+	unidad="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/home-streamlit.service"
+	if ! command -v systemctl >/dev/null 2>&1; then
+		echo "--arranque necesita systemd; la lanzadera se arranca con $lanzadera/start.sh" >&2
+		mal="$mal arranque"
+	else
+		if [ ! -f "$unidad" ]; then
+			mkdir -p "$(dirname "$unidad")"
+			sed "s|%h/lanzadera|$lanzadera|g" "$lanzadera/deploy/home-streamlit.service" >"$unidad"
+		fi
+		systemctl --user daemon-reload && systemctl --user enable --now home-streamlit || mal="$mal arranque"
+	fi
+fi
+
+echo
+[ -z "$sin_env" ] || echo "Sin .env (claves y contraseñas; el .env.example de al lado dice qué lleva y si hace falta):$sin_env"
+[ ! -x "$lanzadera/venv/bin/python" ] || echo "Lanzadera: $lanzadera/start.sh → http://localhost:8501"
+[ -z "$mal" ] || { echo "Con fallos:$mal. Al repetir el comando se retoma donde quedó." >&2; exit 1; }
+echo "Hecho."

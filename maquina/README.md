@@ -33,6 +33,21 @@ El script comprueba las dependencias, crea los ficheros que faltan (también los
 | `--sobrescribir` | Reemplaza lo que difiere, con copia `<fichero>.bak-AAAAMMDD-HHMMSS` |
 | `--desatendido` | Añade el temporizador de las [sesiones desatendidas](#sesiones-desatendidas): systemd en Linux, launchd en macOS; se combina con las otras |
 
+## Instalar las apps
+
+`bin/instalar-apps` deja las apps propias instaladas en una máquina nueva con un solo comando. Necesita `git`, `python3` (3.12 o superior, con `venv`), `gh` con la sesión iniciada y, para traer los datos, `rsync` y acceso por SSH a la otra máquina:
+
+```bash
+gh repo clone <usuario>/metodo <carpeta de datos>/Metodo
+<carpeta de datos>/Metodo/maquina/bin/instalar-apps --desde <usuario>@<equipo>:<carpeta de datos de allí> --arranque
+```
+
+Por cada app crea su carpeta contenedora en `Apps/` (copiada de la otra máquina con `--desde`; si no, nueva y con `datos/` vacía), clona el código, crea el entorno virtual con las dependencias y la da de alta en el registro de la lanzadera si ese registro lo ha creado él. Al final ejecuta `instalar.sh` (el paso `metodo`), que necesita además `jq` y Claude Code. Con nombres de apps, instala solo esas; `--arranque` deja la lanzadera en marcha al iniciar sesión, en Linux con systemd.
+
+- **Se puede repetir.** Lo que ya existe no se reemplaza, y una app a medias se retoma. El código nuevo lo trae `actualizar-repos`; después, `instalar-apps` añade las dependencias que falten.
+- **La lista de apps** es `local/apps.txt`, fuera de git porque nombra repos privados. Con `--desde` se trae sola; sin él, se copia a mano.
+- **Los `.env` no se copian.** El script dice al terminar qué apps no lo tienen, y se pasan a mano.
+
 ## Sesiones desatendidas
 
 Un temporizador lanza cada 30 minutos `desatendido/lanzar.sh` (en Linux, uno de systemd de usuario; en macOS, un agente de launchd), que recorre los proyectos con `## Método` (los de `carpetas` de `metodo-maquina.json`, o la carpeta de datos entera) y abre `claude -p "/dev:siguiente"` desde la carpeta de cada uno, para que cargue su `.claude/settings.json`, sus hooks y su `.mcp.json`. `/schedule` no sirve para esto: corre en la nube y no ve el disco.

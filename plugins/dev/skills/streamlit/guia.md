@@ -51,7 +51,7 @@ Arriba a la derecha está siempre el menú de los tres puntos. El botón Deploy 
 
 La zona de contenido es ancha si muestra muchos datos en tablas y estrecha si muestra sobre todo párrafos de texto. En una tabla ancha se ven de entrada las columnas más usadas; las demás se pueden mostrar desde el menú de columnas.
 
-- Cómo: `layout="wide"` o `layout="centered"` en `st.set_page_config`. Una tabla con muchas columnas puede reducir además el margen lateral de serie con CSS acotado (T1). Las columnas secundarias, con `hidden=True` en su `column_config` (ver T5).
+- Cómo: `layout="wide"` o `layout="centered"` en `st.set_page_config`. Una tabla con muchas columnas puede reducir además el margen lateral de serie con CSS acotado (T1). Las columnas secundarias, ocultas con `None` en `column_config` (ver T5).
 
 ### A7. Búsqueda por texto en tablas y listas
 
@@ -145,7 +145,7 @@ Lo que define qué se está viendo (plan, sección, filtro) va en la URL, para q
 
 - `st.dataframe(..., hide_index=True, width="stretch", height=…)`, con el alto limitado a unas 20 filas: `min(35 * (filas + 1) + 3, 35 * 21 + 3)`.
 - Cada columna con su tipo en `column_config`: fechas con `DatetimeColumn(format=…)`, enlaces con `LinkColumn(display_text=…)`, etiquetas con `MultiselectColumn(color=…)`.
-- Las columnas secundarias, con `hidden=True` y no fuera de `column_order`: al mostrarlas desde el menú de columnas salen en su sitio y no al final.
+- Las columnas secundarias, con `None` en `column_config` (`{"Estado": None}`; `st.column_config.Column` no admite `hidden`) y no fuera de `column_order`: al mostrarlas desde el menú de columnas salen en su sitio y no al final.
 - Con buscador propio (A7), la lupa de la barra de la tabla sobra y se oculta: `[aria-label="Search"] { display: none }`, el único CSS que no tiene alternativa en `config.toml`.
 - La selección de filas (`on_select="rerun"`) va por posición. Cuando cambia lo que se lista (búsqueda, filtro, borrado), se limpia cambiando la `key` de la tabla con un contador de versión; si no, la misma posición señala otra fila.
 

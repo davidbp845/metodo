@@ -4,11 +4,13 @@
 #     otra sesión sobre el mismo checkout. Se añaden las rutas propias, por nombre.
 #   - El asunto de `git commit -m` (o del heredoc que lo lleva) empieza por un tipo válido.
 #   - Un `feat` o `fix` sin pie `Issue: #NN` (o `Issues:`) pide confirmación: puede ser un
-#     olvido o trabajo que no sale de ningún issue, y solo quien lo hace lo sabe.
+#     olvido o trabajo que no sale de ningún issue, y solo quien lo hace lo sabe. Solo en
+#     proyectos con `## Método` en su CLAUDE.md: los demás no tienen issues que citar.
 # Lo que no sabe leer (mensaje en una variable, `-F fichero`, sin `-m`) lo deja pasar.
 set -u
 
-cmd=$(jq -r '.tool_input.command // empty')
+entrada=$(cat)
+cmd=$(printf '%s' "$entrada" | jq -r '.tool_input.command // empty')
 
 denegar() {
 	jq -cn --arg r "$1" '{hookSpecificOutput: {hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: $r}}'
@@ -66,8 +68,30 @@ case "$asunto" in '' | '$'*) exit 0 ;; esac
 if ! printf '%s' "$asunto" | grep -Eq '^((feat|fix|docs|refactor|test|chore|perf)(\([^)]+\))?!?: [^[:space:]]|(Merge|Revert) )'; then
 	denegar "Asunto de commit fuera de formato: '$asunto'. Debe ser 'tipo(ámbito): resumen breve', con tipo feat, fix, docs, refactor, test, chore o perf, y pie 'Issue: #NN' si sale de un issue (estilo/redaccion.md)."
 fi
+
+# ¿El commit va a un proyecto con `## Método`? La carpeta es la de `git -C`, la del último `cd`
+# anterior al commit o la de la sesión. Si no se puede leer (una variable), cuenta como que sí.
+con_metodo() {
+	local antes=${cmd%%commit*} base dir=
+	base=$(printf '%s' "$entrada" | jq -r '.cwd // empty')
+	base=${base:-$PWD}
+	local ruta='("[^"]*"|'\''[^'\'']*'\''|[^[:space:];&|]+)'
+	local c_re="git[[:space:]]+-C[[:space:]]+${ruta}[[:space:]]+\$"
+	local cd_re="(^|.*[;&|([:space:]])cd[[:space:]]+${ruta}"
+	if [[ $antes =~ $c_re ]]; then
+		dir=${BASH_REMATCH[1]}
+	elif [[ $antes =~ $cd_re ]]; then
+		dir=${BASH_REMATCH[2]}
+	fi
+	dir=${dir#[\"\']}
+	dir=${dir%[\"\']}
+	case "$dir" in /*) ;; *) dir=$base/$dir ;; esac
+	[ -d "$dir" ] || return 0
+	"$(dirname "$0")/metodo.sh" raiz "$dir" >/dev/null 2>&1
+}
+
 if printf '%s' "$asunto" | grep -Eq '^(feat|fix)(\([^)]+\))?!?:' &&
-	! printf '%s\n' "$mensaje" | grep -Eq '^[[:space:]]*Issues?:.*#[0-9]'; then
+	! printf '%s\n' "$mensaje" | grep -Eq '^[[:space:]]*Issues?:.*#[0-9]' && con_metodo; then
 	preguntar "Commit '$asunto' sin pie 'Issue: #NN'. Si sale de un issue, añade el pie al final del mensaje; si no sale de ninguno, confirma para seguir (estilo/redaccion.md)."
 fi
 exit 0

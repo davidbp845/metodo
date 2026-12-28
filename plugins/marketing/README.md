@@ -1,6 +1,6 @@
 # Plugin `marketing`
 
-Revisión de campañas de pago y del tráfico que traen, y gestión semanal de Instagram. Los skills son los mismos para todos los proyectos; lo que cambia entre proyectos lo leen de la sección `## Marketing` del `CLAUDE.md` del proyecto.
+Revisión de campañas de pago y del tráfico que traen, y gestión semanal de Instagram y de LinkedIn. Los skills son los mismos para todos los proyectos; lo que cambia entre proyectos lo leen de la sección `## Marketing` del `CLAUDE.md` del proyecto.
 
 Se instala con `/plugin install marketing --marketplace davidbp845/metodo`.
 
@@ -8,6 +8,7 @@ Se instala con `/plugin install marketing --marketplace davidbp845/metodo`.
 |---|---|
 | `/marketing:revisar-ads` | Ordena y convierte las exportaciones de Google Ads y Search Console, dice cuáles faltan, las cruza con la analítica web, da el informe y lo guarda; con `verificar`, comprueba un cambio aplicado en Ads contra lo propuesto |
 | `/marketing:instagram` | Mide la semana, revisa las cuentas y prepara la pieza, las historias y la interacción en un informe para aprobar; con `ejecutar`, publica, sigue, comenta y programa solo lo aprobado, y con `cuentas`, revisa la lista completa de seguidos y seguidores |
+| `/marketing:linkedin` | Sin abrir LinkedIn: apunta la medición que da el usuario, prepara el borrador del post y redacta comentarios y mensajes en un informe; con `perfil`, revisa los textos del perfil |
 
 ## Scripts
 
@@ -31,7 +32,7 @@ Las exportaciones y los informes llevan cifras de gasto y datos de visitas, así
 
 ## Sección `## Marketing` del proyecto
 
-Los skills la leen al empezar. `/marketing:revisar-ads` para si falta la Carpeta; `/marketing:instagram`, si falta el bloque Instagram o su Cuenta o su Carpeta.
+Los skills la leen al empezar. `/marketing:revisar-ads` para si falta la Carpeta; `/marketing:instagram`, si falta el bloque Instagram o su Cuenta o su Carpeta; `/marketing:linkedin`, si falta el bloque LinkedIn o su Carpeta o su Estrategia.
 
 ```markdown
 ## Marketing
@@ -51,6 +52,11 @@ Los skills la leen al empezar. `/marketing:revisar-ads` para si falta la Carpeta
   - Creatividades: ficha en `ficha.md`; piezas en `propio/`, exportadas a imagen con `propio/exportar.sh`
   - Orígenes: `utm_source=instagram&utm_medium=bio` (enlace de la bio), `utm_source=socio&utm_medium=instagram` (historias del socio)
   - Revisión: AAAA-MM-DD
+- LinkedIn:
+  - Carpeta: `linkedin/` (`informes/`, ignorada por git)
+  - Estrategia: `estrategia.md`
+  - Orígenes: `utm_source=linkedin&utm_medium=post` (enlaces de los posts), `utm_source=linkedin&utm_medium=perfil` (enlace del perfil)
+  - Revisión: AAAA-MM-DD
 ```
 
 | Campo | Obligatorio | Uso |
@@ -63,6 +69,7 @@ Los skills la leen al empezar. `/marketing:revisar-ads` para si falta la Carpeta
 | Medición de conversiones | No | Documento que decide cómo se miden las conversiones. Con él, el skill no recomienda una etiqueta de conversiones que ese documento descarta |
 | Exclusiones | No | Visitas que no son clientes (dispositivos propios, robots conocidos), cada una con cómo reconocerla |
 | Instagram | Para `instagram` | Bloque del perfil de Instagram, con los subcampos de la tabla siguiente |
+| LinkedIn | Para `linkedin` | Bloque del perfil de LinkedIn, con los subcampos de su tabla |
 
 ### Bloque Instagram
 
@@ -74,3 +81,12 @@ Los skills la leen al empezar. `/marketing:revisar-ads` para si falta la Carpeta
 | Creatividades | No | Cómo se hacen las piezas: ficha, dónde van y cómo se exportan a imagen. Sin él, el skill propone el texto y deja la imagen al usuario |
 | Orígenes | No | Parámetros UTM de los enlaces que llevan de Instagram a la web, cada uno con qué enlace es. Con la Analítica, el skill cuenta las visitas y las reservas de cada uno |
 | Revisión | No | Fecha en que se decide si el perfil sigue con el ritmo de la Estrategia. Desde ese día, `preparar` añade la sección de revisión al informe |
+
+### Bloque LinkedIn
+
+| Subcampo | Obligatorio | Uso |
+|---|---|---|
+| Carpeta | Sí | Carpeta de trabajo, relativa a la raíz del proyecto. Dentro van la Estrategia e `informes/` (`registro.md`, `AAAA-MM-DD-semana.md`, `AAAA-MM-DD-perfil.md`). `informes/` lleva nombres de personas y conversaciones: va en el `.gitignore` del proyecto y en las copias de seguridad de la máquina |
+| Estrategia | Sí | Documento, relativo a la Carpeta, con el objetivo y qué cuenta como resultado, el público, los temas y de dónde sale su material, la frecuencia y el tiempo semanal, el idioma, las reglas del texto y la discreción (qué no se dice en público) |
+| Orígenes | No | Parámetros UTM de los enlaces que llevan de LinkedIn a la web, cada uno con qué enlace es. Con la Analítica, el skill cuenta las visitas de cada uno |
+| Revisión | No | Fecha en que se decide si se sigue con el ritmo de la Estrategia. Desde ese día, `preparar` añade la sección de revisión al informe |

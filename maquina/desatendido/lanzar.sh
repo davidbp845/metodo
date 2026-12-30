@@ -108,7 +108,9 @@ proyecto() {
 	local registro="$registros/$nombre-$(date +%Y%m%d-%H%M%S).log"
 	tomar_cerrojo "$cerrojo" || { decir "$nombre" "otra ejecución desatendida sigue en marcha"; return; }
 	decir "$nombre" "abre /dev:siguiente ($ready en Ready), registro en $registro"
+	# Sin el plugin de Telegram: su servidor, al arrancar, le quita el bot a la sesión que lo atiende.
 	(cd "$carpeta" && env ${variable:+"$variable"} claude -p "/dev:siguiente" \
+		--settings '{"enabledPlugins":{"telegram@claude-plugins-official":false}}' \
 		--permission-mode auto --max-budget-usd "$tope" --append-system-prompt "$instruccion" \
 		</dev/null >"$registro" 2>&1)
 	decir "$nombre" "terminó con código $?"

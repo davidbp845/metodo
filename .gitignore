@@ -2,3 +2,4 @@
 Metodo_notas/
 plugins/dev/evals/results/
 local/
+__pycache__/

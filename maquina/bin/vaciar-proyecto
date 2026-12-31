@@ -171,5 +171,5 @@ for b in "${borrables[@]}"; do
 		fallos=1
 	fi
 done
-[ -z "$restaurar" ] || printf '\nPara volver a usar el proyecto:\n%s' "$restaurar"
+[ -z "$restaurar" ] || printf '\nPara volver a usar el proyecto: restaurar-proyecto "%s"\nO a mano:\n%s' "$proyecto" "$restaurar"
 exit "$fallos"

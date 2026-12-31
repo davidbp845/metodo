@@ -17,6 +17,8 @@ Las plantillas no llevan rutas de una máquina: `{{DATA}}` es la carpeta que con
 
 Los comandos de `bin/` se instalan como un lanzador de dos líneas y no como copia: un pull de `Metodo` los pone al día sin reinstalar. `actualizar-repos` trae a esta máquina lo que otra ha subido: hace fetch de todos los repos con `origin` de las carpetas de proyectos y de `Metodo`, avanza con `pull --ff-only` los que están por detrás y sin cambios, y lista sin tocarlos los que tienen commits sin subir, cambios sin commit, ramas divergidas o un fetch fallido. Con `--subir` hace además push, sin forzar, de los que tienen commits sin subir y nada por traer; con `--simular` solo dice qué haría. Un repo que no se quiere repasar (un proyecto antiguo con el repo archivado) se excluye en esa máquina con `git -C <repo> config metodo.actualizar false`. Se lanza antes de trabajar en una máquina cuando otra ha trabajado en los mismos repos.
 
+`vaciar-proyecto <ruta>` libera el espacio de un proyecto que no se está usando: lista los entornos virtuales, `node_modules`, `.next` y cachés con lo que ocupan, y los borra si se confirma. Antes guarda las versiones exactas de cada entorno virtual en `requirements-congelado.txt` (con PyTorch para CPU), y al terminar da los comandos para volver a instalarlo todo. Conserva, diciendo por qué, lo que no sabría regenerar, lo que tiene ficheros en git o ajenos y lo que usa un programa en marcha. Con `--simular` solo lista.
+
 ## Instalar en una máquina nueva
 
 1. Instalar `git`, `gh`, `jq` y Claude Code. En Windows, Claude Code ejecuta los comandos con Git Bash, que trae `grep` pero no `jq`: `winget install Git.Git GitHub.cli jqlang.jq`.

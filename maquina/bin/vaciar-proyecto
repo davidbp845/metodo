@@ -1,0 +1,175 @@
+#!/usr/bin/env bash
+# Libera el espacio de un proyecto que no se está usando: borra lo que se puede regenerar
+# (entornos virtuales de Python, node_modules, .next y las cachés de mypy, pytest y ruff) y deja el
+# código, los datos y los .env. Enseña la lista con lo que ocupa cada carpeta y pregunta antes de
+# borrar; sin un terminal en el que preguntar, solo lista.
+# Vale para macOS y su bash 3.2. instalar.sh lo deja en ~/.local/bin.
+#
+#   vaciar-proyecto [--simular] <ruta del proyecto>
+#
+#   --simular  solo enseña la lista, sin preguntar ni borrar
+#
+# Antes de borrar un entorno virtual guarda sus versiones exactas en requirements-congelado.txt, a
+# su lado. Se conserva, diciendo por qué, lo que no se sabría regenerar (un entorno cuyas versiones
+# no se pueden leer, un node_modules sin fichero de bloqueo), lo que tiene ficheros en git o
+# añadidos a mano, y lo que está usando un programa en marcha. dist, build y target no se tocan:
+# pueden ser la única copia de algo publicado.
+set -u
+
+uso() { sed -n '2,18s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"; }
+
+simular=0 ruta=''
+while [ $# -gt 0 ]; do
+	case "$1" in
+	--simular) simular=1 ;;
+	-h | --help) uso; exit 0 ;;
+	-*) uso >&2; exit 2 ;;
+	*) [ -z "$ruta" ] || { echo "Solo un proyecto cada vez." >&2; exit 2; }; ruta=$1 ;;
+	esac
+	shift
+done
+[ -n "$ruta" ] || { uso >&2; exit 2; }
+proyecto=$(cd "$ruta" 2>/dev/null && pwd -P) || { echo "No existe la carpeta: $ruta" >&2; exit 2; }
+
+# Una carpeta que agrupa proyectos no vale: vaciaría también los que están en uso.
+es_proyecto() {
+	local f
+	for f in .git package.json pyproject.toml setup.py requirements.txt; do [ -e "$proyecto/$f" ] && return 0; done
+	return 1
+}
+if [ "$proyecto" = / ] || [ "$proyecto" = "$(cd "$HOME" && pwd -P)" ] || [ -e "$proyecto/pyvenv.cfg" ] || ! es_proyecto; then
+	echo "No parece la carpeta de un proyecto (sin .git, package.json, pyproject.toml, setup.py ni requirements.txt): $proyecto" >&2
+	exit 2
+fi
+
+tmp=$(mktemp -d) || exit 1
+trap 'rm -f "$tmp"/*; rmdir "$tmp"' EXIT
+
+# Busca un fichero de bloqueo desde la carpeta $1 hacia arriba, sin salir del proyecto (en un
+# monorepo está en la raíz). Deja el comando para reinstalar en $instalar.
+buscar_bloqueo() {
+	local d=$1
+	while :; do
+		if [ -f "$d/package-lock.json" ] || [ -f "$d/npm-shrinkwrap.json" ]; then instalar="npm ci"
+		elif [ -f "$d/pnpm-lock.yaml" ]; then instalar="pnpm install --frozen-lockfile"
+		elif [ -f "$d/yarn.lock" ]; then instalar="yarn install"
+		elif [ -f "$d/bun.lock" ] || [ -f "$d/bun.lockb" ]; then instalar="bun install --frozen-lockfile"
+		else
+			[ "$d" = "$proyecto" ] && return 1
+			d=$(dirname "$d")
+			continue
+		fi
+		carpeta_bloqueo=$d
+		return 0
+	done
+}
+
+# Versiones exactas del entorno $1, en el fichero $2. Con PyTorch, el fichero apunta a la versión
+# para CPU: la de PyPI en Linux arrastra varios GB de librerías de NVIDIA.
+congelar() {
+	local py="$1/bin/python"
+	[ -x "$py" ] || return 1
+	if "$py" -c 'import pip' 2>/dev/null; then
+		"$py" -m pip --disable-pip-version-check freeze > "$2.bruto" 2>/dev/null || return 1
+	elif command -v uv >/dev/null 2>&1; then
+		uv pip freeze --python "$py" > "$2.bruto" 2>/dev/null || return 1
+	else
+		return 1
+	fi
+	{
+		echo "# Versiones exactas de $(basename "$1") ($("$py" -V 2>&1)), guardadas por vaciar-proyecto."
+		if grep -qiE '^torch==' "$2.bruto"; then
+			echo "# PyTorch para CPU. Para usar una GPU NVIDIA, quita la línea siguiente."
+			echo "--extra-index-url https://download.pytorch.org/whl/cpu"
+			grep -viE '^(nvidia|cuda|triton)[a-z0-9_.-]*==' "$2.bruto" | sed -E 's/^(torch[a-z]*==[^+]*)\+cu[0-9]+$/\1/'
+		else
+			cat "$2.bruto"
+		fi
+	} > "$2"
+}
+
+# Dice por qué hay que conservar la carpeta $1, o nada si se puede borrar.
+motivo_conservar() {
+	local d=$1 n=$2 e
+	if [ -n "$(git -C "$(dirname "$d")" ls-files -- "$(basename "$d")" 2>/dev/null | head -1)" ]; then
+		echo "tiene ficheros en git"; return
+	fi
+	# Las librerías compiladas que tiene cargadas un proceso (Linux), o su línea de comandos.
+	if grep -qsF -- "$d/" /proc/[0-9]*/maps || ps -Ao args= | grep -F -- "$d/" | grep -qv 'grep -F'; then
+		echo "la está usando un programa en marcha"; return
+	fi
+	case "$(basename "$d")" in
+	node_modules) buscar_bloqueo "$(dirname "$d")" || echo "sin fichero de bloqueo (package-lock.json o similar)" ;;
+	.next) [ -f "$(dirname "$d")/package.json" ] || echo "sin package.json al lado" ;;
+	.mypy_cache | .pytest_cache | .ruff_cache) ;;
+	*)
+		while IFS= read -r e; do
+			case "$e" in
+			bin | lib | lib64 | include | share | etc | man | pyvenv.cfg | .gitignore | .lock | CACHEDIR.TAG) ;;
+			*) echo "contiene algo que no es del entorno: $e"; return ;;
+			esac
+		done < <(ls -A "$d")
+		congelar "$d" "$tmp/$n" || echo "no se pueden leer sus versiones instaladas"
+		;;
+	esac
+}
+
+legible() { awk -v k="$1" 'BEGIN { if (k >= 1048576) printf "%.1f GB", k/1048576; else if (k >= 1024) printf "%.0f MB", k/1024; else printf "%d KB", k }'; }
+
+borrables=() conservadas='' total=0 n=0
+echo "$proyecto"
+while IFS= read -r -d '' d; do
+	n=$((n + 1))
+	kb=$(du -sk "$d" 2>/dev/null | cut -f1)
+	motivo=$(motivo_conservar "$d" "$n")
+	if [ -n "$motivo" ]; then
+		conservadas="$conservadas$(printf '  %8s  %s: %s' "$(legible "$kb")" "${d#"$proyecto"/}" "$motivo")
+"
+		continue
+	fi
+	borrables+=("$n:$d")
+	total=$((total + kb))
+	printf '  %8s  %s\n' "$(legible "$kb")" "${d#"$proyecto"/}"
+done < <(find "$proyecto" -name .git -prune -o -type d \( -name node_modules -o -name .next -o -name .mypy_cache \
+	-o -name .pytest_cache -o -name .ruff_cache -o -exec test -f '{}/pyvenv.cfg' \; \) -prune -print0 2>/dev/null)
+
+[ -z "$conservadas" ] || printf 'Se conserva:\n%s' "$conservadas"
+[ ${#borrables[@]} -gt 0 ] || { echo "Nada que borrar."; exit 0; }
+echo "Se puede liberar: $(legible "$total")"
+[ "$simular" = 0 ] || exit 0
+[ -t 0 ] || { echo "Sin terminal para confirmar: no se borra nada."; exit 0; }
+printf '¿Borrar estas %s carpetas? [s/N] ' "${#borrables[@]}"
+read -r respuesta
+case "$respuesta" in s | S | si | sí | Si | Sí) ;; *) echo "No se borra nada."; exit 0 ;; esac
+
+restaurar='' fallos=0
+for b in "${borrables[@]}"; do
+	n=${b%%:*} d=${b#*:}
+	padre=$(dirname "$d") nombre=$(basename "$d") orden=''
+	case "$nombre" in
+	node_modules) buscar_bloqueo "$padre" && orden="cd '$carpeta_bloqueo' && $instalar" ;;
+	.next | .mypy_cache | .pytest_cache | .ruff_cache) ;;
+	*)
+		case "$nombre" in venv | .venv) f=requirements-congelado ;; *) f="requirements-congelado-$nombre" ;; esac
+		# Un fichero anterior puede ser lo único que queda de otro entorno: no se pisa.
+		[ ! -e "$padre/$f.txt" ] || cmp -s "$tmp/$n" "$padre/$f.txt" || f="$f-$(date +%Y%m%d-%H%M%S)"
+		if ! cp "$tmp/$n" "$padre/$f.txt"; then
+			echo "No se ha podido guardar $padre/$f.txt: se conserva $nombre." >&2
+			fallos=1
+			continue
+		fi
+		version=$(sed -nE '1s/.*\(Python ([0-9]+\.[0-9]+).*/\1/p' "$tmp/$n")
+		orden="cd '$padre' && python$version -m venv '$nombre' && '$nombre/bin/pip' install -r '$f.txt'"
+		;;
+	esac
+	if rm -rf -- "$d"; then
+		echo "Borrada: ${d#"$proyecto"/}"
+		[ -z "$orden" ] || restaurar="$restaurar  $orden
+"
+	else
+		echo "No se ha podido borrar del todo: $d" >&2
+		fallos=1
+	fi
+done
+[ -z "$restaurar" ] || printf '\nPara volver a usar el proyecto:\n%s' "$restaurar"
+exit "$fallos"
